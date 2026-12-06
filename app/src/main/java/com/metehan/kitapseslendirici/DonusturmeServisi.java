@@ -277,6 +277,11 @@ public class DonusturmeServisi extends Service {
                             kitapKlasoru, kayitB.getJSONObject(bi));
                     Kitaplik.yaz(kitapDosyasi, kitap.toString());
                     Durum.hazirBolum = hazirBolumSayisi.incrementAndGet();
+                    final String kid = kitapId;
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                        OynaticiServisi o = OynaticiServisi.ornek;   // dinleniyorsa yeni bölümü sıraya ekle
+                        if (o != null) o.listeyiGuncelle(kid);
+                    });
                     if (Durum.ilkDosya.isEmpty()) Durum.ilkDosya = kayitB.getJSONObject(bi).optString("uri");
                     for (Parca p : b.parcalar) {
                         //noinspection ResultOfMethodCallIgnored

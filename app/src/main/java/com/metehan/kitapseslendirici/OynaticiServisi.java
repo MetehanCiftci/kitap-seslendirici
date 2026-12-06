@@ -136,7 +136,14 @@ public class OynaticiServisi extends MediaSessionService {
         if (kitap == null) return;
         int mevcut = oynatici.getMediaItemCount();
         List<MediaItem> yeni = ogeler(id, kitap, mevcut);
-        if (!yeni.isEmpty()) oynatici.addMediaItems(yeni);
+        if (yeni.isEmpty()) return;
+        boolean bekliyordu = oynatici.getPlaybackState() == Player.STATE_ENDED && oynatici.getPlayWhenReady();
+        oynatici.addMediaItems(yeni);
+        if (bekliyordu) {                      // hazır bölümler bitmiş, yenisi gelince kaldığı yerden sürdür
+            oynatici.seekTo(mevcut, 0);
+            oynatici.prepare();
+            oynatici.play();
+        }
         durumGuncelle();
     }
 
