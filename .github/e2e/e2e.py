@@ -216,6 +216,30 @@ def main():
     kontrol("LRC ve TXT transkriptler var", indir.count(".lrc") >= 3 and ".txt" in indir, f"{indir.count('.lrc')} lrc")
     adb("pull", "/sdcard/Music/Sesli Kitaplar", f"{OUT}/muzik")
     adb("pull", "/sdcard/Download/Sesli Kitaplar", f"{OUT}/indirilenler")
+    # ── 5) OCR: taranmış + bozuk yazı tipli sayfalar telefonda görüntüden okunur
+    import difflib
+    cdp.js("location.hash='#yeni'")
+    time.sleep(1)
+    b64 = base64.b64encode(open(".github/e2e/taranmis.pdf", "rb").read()).decode()
+    t1 = time.time()
+    cdp.js("(async()=>{window.__sonAnaliz=null;const b=Uint8Array.from(atob('" + b64 + "'),c=>c.charCodeAt(0));"
+           "const dt=new DataTransfer();dt.items.add(new File([b],'taranmis.pdf',{type:'application/pdf'}));"
+           "const i=document.getElementById('dosya');i.files=dt.files;i.dispatchEvent(new Event('change'));return 1})()")
+    an = bekle(lambda: cdp.js("window.__sonAnaliz"), 180, 1)
+    sure = time.time() - t1
+    ekran("10_ocr_sonuc")
+    if an:
+        dogru = open(".github/e2e/taranmis_dogru.txt", encoding="utf-8").read().split()
+        cikan = re.sub(r"\s+", " ", an.get("metin", "")).split()
+        oran = difflib.SequenceMatcher(None, dogru, cikan, autojunk=False).ratio()
+        log("OCR:", json.dumps({k: an[k] for k in ("ocrSayfa", "ocrNedenler", "kodlama")}, ensure_ascii=False), f"{sure:.1f} sn")
+        log("OCR metin başı:", " ".join(cikan[:40]))
+        kontrol("Taranmış ve bozuk sayfalar OCR ile okundu", an.get("ocrSayfa") == 3, f"{an.get('ocrSayfa')} sayfa, {sure:.1f} sn")
+        kontrol("OCR metni doğru (kelime eşleşmesi ≥ %90)", oran >= 0.90, f"%{oran * 100:.1f} ({len(cikan)}/{len(dogru)} kelime)")
+    else:
+        kontrol("Taranmış ve bozuk sayfalar OCR ile okundu", False, "analiz bitmedi")
+    log("Ekran bilgisi:", cdp.js("document.getElementById('dosyaDetay').textContent"))
+
     log("SONUÇ:", "BAŞARILI" if not basarisiz else "BAŞARISIZ: " + ", ".join(basarisiz))
     return not basarisiz
 

@@ -179,6 +179,39 @@
     await cozumle(true);
   }
 
+  // ── OCR: metin katmanı bozuk/taranmış sayfalar telefonda görüntüden okunur (ML Kit) ──
+  var ocrBekleyen = {}, ocrSayac = 0;
+  window.ocrSonuc = function (id, j) {
+    var f = ocrBekleyen[id]; delete ocrBekleyen[id];
+    if (f) f(j ? json(j, null) : null);
+  };
+  function ocrIste(b64) {
+    return new Promise(function (coz) {
+      var id = 'o' + (++ocrSayac);
+      ocrBekleyen[id] = coz;
+      setTimeout(function () { if (ocrBekleyen[id]) { delete ocrBekleyen[id]; coz(null); } }, 60000);
+      A.ocr(id, b64);
+    });
+  }
+  async function ocrSayfa(sayfa) {
+    var v1 = sayfa.getViewport({ scale: 1 });
+    var olcek = Math.min(4, 1700 / v1.width);
+    var vp = sayfa.getViewport({ scale: olcek });
+    var c = document.createElement('canvas');
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await sayfa.render({ canvasContext: ctx, viewport: vp }).promise;
+    var b64 = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+    c.width = c.height = 0;
+    var sonuc = await ocrIste(b64);
+    if (!sonuc) return null;
+    return sonuc.map(function (l) {      // ML Kit satırı → kitap-core satırı (ölçek 1 birimi, y = taban çizgisi)
+      var y = (l.y + l.h * 0.8) / olcek;
+      return { text: l.t, x: l.x / olcek, xEnd: (l.x + l.w) / olcek, y: y, size: (l.h / olcek) * 0.85, rel: y / v1.height };
+    });
+  }
+  var ocrVar = !!(A && A.ocrVar && (function () { try { return A.ocrVar(); } catch (e) { return false; } })());
+
   async function cozumle(ilk) {
     if (!y.veri) return;
     uyari('');
@@ -188,16 +221,22 @@
     try {
       var a = await K.pdfAnaliz(pdfjsLib, y.veri.slice(0), {
         bas: parseInt($('bas').value, 10) || 1, son: parseInt($('son').value, 10) || 0,
+        dipnotlar: $('dipnotlar').checked, ocr: ocrVar ? ocrSayfa : null,
         ilerleme: function (oran, mesaj) { $('okunuyorBar').style.width = Math.round(oran * 100) + '%'; $('okunuyorMesaj').textContent = mesaj; }
       });
       y.analiz = a;
+      window.__sonAnaliz = { ocrSayfa: a.ocrSayfa, ocrNedenler: a.ocrNedenler, kodlama: a.kodlamaOnarildi,
+        metin: a.bolumler ? a.bolumler.map(function (b) { return b.paragraflar.join('\n\n'); }).join('\n\n') : '' };
       if (ilk) {
         $('kitapAdi').value = a.kitapAdi || y.dosyaAdi.replace(/\.pdf$/i, '');
         $('yazar').value = a.yazar || '';
         $('son').value = a.sayfaSayisi;
         kapakCiz(a.pdf);
       }
-      $('dosyaDetay').textContent = a.sayfaSayisi + ' sayfa';
+      var notlar = [a.sayfaSayisi + ' sayfa'];
+      if (a.kodlamaOnarildi) notlar.push('bozuk Türkçe karakterler onarıldı');
+      if (a.ocrSayfa) notlar.push(a.ocrSayfa + ' sayfa görüntüden okundu (OCR)');
+      $('dosyaDetay').textContent = notlar.join(' • ');
       goster('okunuyor', false);
       if (a.uyari) { uyari(a.uyari); goster('ayarKart', true); return; }
       var sec = $('yontem'); sec.innerHTML = '';
@@ -367,6 +406,7 @@
       : 'Hello! Your book will be read with this voice at this speed.');
   };
   $('yeniden').onclick = function () { cozumle(false); };
+  $('dipnotlar').onchange = function () { cozumle(false); };
   $('yontem').onchange = function () { yontemUygula($('yontem').value); };
   $('hepsi').onclick = function () {
     var hepsi = y.secili.every(Boolean);

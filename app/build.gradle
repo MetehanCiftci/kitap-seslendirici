@@ -10,8 +10,8 @@ android {
         applicationId 'com.metehan.kitapseslendirici'
         minSdk 29
         targetSdk 35
-        versionCode 3
-        versionName '2.0'
+        versionCode 4
+        versionName '2.1'
     }
 
     // İmza anahtarı repoda DEĞİL: derleme sırasında GitHub secret'ından (KITAP_KEYSTORE) app/kitap.jks olarak yazılır.
@@ -60,5 +60,6 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-session:1.5.1'
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
     testImplementation 'junit:junit:4.13.2'
 }

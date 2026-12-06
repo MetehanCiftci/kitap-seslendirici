@@ -19,16 +19,51 @@
   var SAYFA_NO_RE = /^[\s\-–—|]*(\d{1,4}|[ivxlcdm]{1,7})[\s\-–—|]*$/i;
   var BASLIK_RE = /^(?:\S+\s+){0,2}(BÖLÜM|Bölüm|KISIM|Kısım|ÜNİTE|Ünite|CHAPTER|Chapter|PART|Part)(?![\p{L}\p{N}_])/u;
   var ICINDEKILER_SATIRI = /(?:\.\s?){4,}\s*\d+|…{2,}\s*\d+/;
-  var HARF_TIRE_SONU = /[\p{L}][-‐]$/u;
+  var HARF_TIRE_SONU = /\p{L}\s?[-‐‑¬]$/u;
+  function tireyiSil(t) { return t.replace(/\s?[-‐‑¬]$/, ''); }
 
   function kucukMu(c) {
     return !!c && c !== c.toLocaleUpperCase('tr') && c === c.toLocaleLowerCase('tr');
   }
   function normal(t) { return t.toLocaleLowerCase('tr').replace(/\d+/g, '#').trim(); }
   function sade(t) { return t.toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu, ''); }
-  function temizle(t) { return t.normalize('NFKC').replace(/­/g, '').replace(/[ \t ]{2,}/g, ' '); }
+  function temizle(t) {
+    return t.replace(/­\s*$/, '-')                         // satır sonundaki yumuşak tire = heceleme tiresi
+      .replace(/[­​-‍⁠﻿]/g, '')       // görünmez karakterler
+      .replace(/[¹²³⁰-⁹]+/g, '')        // ¹²³ dipnot işaretleri (NFKC rakama çevirmeden önce)
+      .normalize('NFKC')
+      .replace(/[ \t ]{2,}/g, ' ');
+  }
 
   // ───────────────────────── 1) Sayfaları satırlara çevir ─────────────────────────
+  var DIPNOT_ISARETI = /^[\d*†‡§]{1,3}[,.]?$/;
+
+  /** Bir satırdaki öğeleri metne çevirir. Harf harf yerleştirilmiş/aralıklı yazıda boşluğu aralığa göre seçer. */
+  function satirMetni(l) {
+    var ogeler = l.ogeler;
+    var tekHarf = ogeler.filter(function (o) { return o.s.trim().length === 1; }).length;
+    var esik = 0.15 * l.size;
+    if (ogeler.length >= 4 && tekHarf / ogeler.length >= 0.7) {
+      // harf harf: harfler arası tipik aralığın belirgin üstündeki boşluklar kelime arasıdır
+      var araliklar = [];
+      for (var i = 1; i < ogeler.length; i++) araliklar.push(ogeler[i].x - ogeler[i - 1].xEnd);
+      araliklar.sort(function (a, b) { return a - b; });
+      var tipik = araliklar[Math.floor(araliklar.length * 0.4)] || 0;
+      esik = Math.max(esik, tipik + 0.12 * l.size, tipik * 1.8);
+    }
+    var t = '';
+    ogeler.forEach(function (o, i) {
+      if (i > 0) {
+        var bosluk = o.x - ogeler[i - 1].xEnd;
+        if (bosluk > esik && !/\s$/.test(t) && !/^\s/.test(o.s)) t += ' ';
+      }
+      t += o.s;
+    });
+    // "G Ö L G E L E R" gibi tamamen harf aralıklı yazıyı birleştir
+    if (/^(\S ){3,}\S$/.test(t.trim())) t = t.trim().replace(/ (?=\S)/g, '');
+    return t;
+  }
+
   async function sayfaSatirlari(page) {
     var vp = page.getViewport({ scale: 1 });
     var H = vp.height || 1;
@@ -42,30 +77,116 @@
       var p = vp.convertToViewportPoint(tr[4], tr[5]); // üstten y
       var x = p[0], y = p[1];
       var s = it.str;
+      // üst simge dipnot numarası: küçük, yukarıda, yalnızca rakam/işaret → okunmasın
+      if (cur && s.trim() && DIPNOT_ISARETI.test(s.trim()) && size < 0.82 * cur.size &&
+          y < cur.y - 0.15 * cur.size && y > cur.y - 1.1 * cur.size && x >= cur.xEnd - 1) {
+        cur.xEnd = x + (it.width || 0);
+        return;
+      }
       if (cur && Math.abs(y - cur.y) <= Math.max(2, 0.45 * Math.min(size, cur.size))) {
         if (s) {
-          var bosluk = x - cur.xEnd;
-          if (bosluk > 0.15 * size && !/\s$/.test(cur.text) && !/^\s/.test(s)) cur.text += ' ';
-          cur.text += s;
+          cur.ogeler.push({ s: s, x: x, xEnd: x + (it.width || 0) });
           cur.xEnd = x + (it.width || 0);
           cur.size = Math.max(cur.size, size);
         }
       } else if (s.trim()) {
         if (cur) satirlar.push(cur);
-        cur = { text: s, x: x, xEnd: x + (it.width || 0), y: y, size: size };
+        cur = { ogeler: [{ s: s, x: x, xEnd: x + (it.width || 0) }], x: x, xEnd: x + (it.width || 0), y: y, size: size };
       }
       if (it.hasEOL && cur) { satirlar.push(cur); cur = null; }
     });
     if (cur) satirlar.push(cur);
-    satirlar = satirlar.filter(function (l) { return l.text.trim(); });
-    satirlar.forEach(function (l) { l.text = temizle(l.text).trim(); l.rel = l.y / H; });
-    return satirlar;
+    satirlar.forEach(function (l) { l.ham = satirMetni(l); l.text = temizle(l.ham).trim(); l.rel = l.y / H; delete l.ogeler; });
+    return satirlar.filter(function (l) { return l.text; });
   }
 
   // ───────────────────────── 2) Satırlar → paragraflar ─────────────────────────
   function kenarda(l) { return l.rel < 0.10 || l.rel > 0.92; }
 
-  function paragraflaraBol(sayfalar) {
+  // ───────── Kodlama onarımı ─────────
+  // 1) Türkçe (Windows-1254) metin Windows-1252 gibi okunmuş: ý→ı, þ→ş, ð→ğ, Ý→İ, Þ→Ş, Ð→Ğ
+  // 2) UTF-8 metin Windows-1252 gibi okunmuş: "Ã¼"→ü, "Ä±"→ı, "ÅŸ"→ş …
+  var CP1254_HARITA = { 'ý': 'ı', 'þ': 'ş', 'ð': 'ğ', 'Ý': 'İ', 'Þ': 'Ş', 'Ð': 'Ğ' };
+  var CP1252_OZEL = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89,
+    'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96,
+    '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f };
+  var DEVAM_BAYTI = '[\\u0080-\\u00bf€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]';
+  var UTF8_BOZUK = new RegExp('[\\u00c2-\\u00f4]' + DEVAM_BAYTI + '{1,3}', 'g');
+  var utf8Cozucu = typeof TextDecoder !== 'undefined' ? new TextDecoder('utf-8', { fatal: true }) : null;
+  function utf8Onar(t) {
+    if (!utf8Cozucu) return t;
+    return t.replace(UTF8_BOZUK, function (m) {
+      var b = [];
+      for (var i = 0; i < m.length; i++) { var c = m.charAt(i); b.push(CP1252_OZEL[c] != null ? CP1252_OZEL[c] : c.charCodeAt(0)); }
+      try { var r = utf8Cozucu.decode(new Uint8Array(b)); return r.length === 1 || r.length === 2 ? r : m; } catch (e) { return m; }
+    });
+  }
+  function kodlamaOnar(sayfalar) {
+    var tum = '';
+    sayfalar.forEach(function (s) { s.satirlar.forEach(function (l) { tum += l.ham + ' '; }); });
+    var bozuk1254 = (tum.match(/[ýþðÝÞÐ]/g) || []).length;
+    var dogru = (tum.match(/[ışğİŞĞ]/g) || []).length;
+    var bozukUtf8 = (tum.match(UTF8_BOZUK) || []).length;
+    var onarim = null, tur = '';
+    if (bozukUtf8 >= 5 && bozukUtf8 > dogru) { onarim = utf8Onar; tur = 'utf8'; }
+    else if (bozuk1254 >= 5 && bozuk1254 > 3 * dogru) {
+      onarim = function (t) { return t.replace(/[ýþðÝÞÐ]/g, function (c) { return CP1254_HARITA[c]; }); };
+      tur = 'cp1254';
+    }
+    if (onarim) sayfalar.forEach(function (s) { s.satirlar.forEach(function (l) { l.text = temizle(onarim(l.ham)).trim(); }); });
+    return tur;
+  }
+
+  // ───────── Sayfa kalitesi: metin katmanı bozuk mu? ─────────
+  // Bozuk yazı tipi eşlemeleri "Ê Á Ì Ô" gibi anlamsız karakterler ya da ünlüsüz "kelimeler" üretir;
+  // taranmış sayfalarda metin hiç yoktur. Böyle sayfalar OCR ile okunur.
+  var LATIN = /[a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛéèäëêôàáíóúñ]/;
+  var UNLU_RE = /[aeıioöuüâîûAEIİOÖUÜÂÎÛéèáíóúäëêôà]/;
+  function sayfaKotuMu(satirlar) {
+    var t = satirlar.map(function (l) { return l.text; }).join(' ');
+    var harf = (t.match(/\p{L}/gu) || []).length;
+    if (harf < 40) return 'metin yok';
+    var latin = 0;
+    for (var i = 0; i < t.length; i++) if (LATIN.test(t.charAt(i))) latin++;
+    var garip = (t.match(/[�-\u0000-\u0008\u000E-\u001F]/g) || []).length;
+    var kelimeler = t.match(/\p{L}{3,}/gu) || [];
+    var unlusuz = kelimeler.filter(function (w) { return !UNLU_RE.test(w); }).length;
+    if (latin / harf < 0.85) return 'Latin dışı karakterler';
+    if (garip / Math.max(1, t.length) > 0.02) return 'anlamsız karakterler';
+    if (kelimeler.length >= 10 && unlusuz / kelimeler.length > 0.25) return 'ünlüsüz kelimeler';
+    return '';
+  }
+
+  // ───────── Satır sonunda tiresiz bölünmüş kelimeler ─────────
+  // (pdf.js yumuşak tireyi siler: "kita" + "plarını"). Kitabın kendi kelimeleriyle karar verilir.
+  function sozluk(sayfalar) {
+    var sayi = Object.create(null);
+    sayfalar.forEach(function (s) { s.satirlar.forEach(function (l) {
+      (l.text.toLocaleLowerCase('tr').match(/\p{L}+/gu) || []).forEach(function (w) { sayi[w] = (sayi[w] || 0) + 1; });
+    }); });
+    var kelimeler = Object.keys(sayi).sort();
+    return {
+      sayi: function (w) { return sayi[w] || 0; },
+      onekVar: function (on, haric) {          // "on" ile başlayan, "haric" dışında bir kelime var mı?
+        var lo = 0, hi = kelimeler.length;
+        while (lo < hi) { var m = (lo + hi) >> 1; if (kelimeler[m] < on) lo = m + 1; else hi = m; }
+        for (var i = lo; i < kelimeler.length && kelimeler[i].indexOf(on) === 0; i++) if (kelimeler[i] !== haric) return true;
+        return false;
+      }
+    };
+  }
+  function bolunmusMu(sz, onceki, sonraki) {
+    var b = (onceki.match(/(\p{L}+)$/u) || [])[1], s = (sonraki.match(/^(\p{L}+)/u) || [])[1];
+    if (!b || !s || !kucukMu(s.charAt(0))) return false;
+    b = b.toLocaleLowerCase('tr'); s = s.toLocaleLowerCase('tr');
+    if (sz.sayi(b) > 1 || sz.sayi(s) > 1) return false;            // ikisi de başka yerde kelime olarak geçiyor
+    var birlesik = b + s;
+    if (sz.sayi(birlesik) > 0) return true;                         // birleşik hali kitapta geçiyor
+    if (s.charAt(0) === 'ğ') return true;                           // Türkçede kelime ğ ile başlamaz
+    return b.length >= 2 && sz.onekVar(b + s.slice(0, 2), birlesik);   // "kitapl…" ile başlayan başka kelime var
+  }
+
+  function paragraflaraBol(sayfalar, dipnotlariOku) {
     // Kenar yazıları: 3+ sayfada tekrar eden kısa satırlar ve sayfa numaraları
     var sayac = {};
     sayfalar.forEach(function (s) {
@@ -77,12 +198,22 @@
         }
       });
     });
+    var sz = sozluk(sayfalar);
     var paragraflar = []; // {sayfa, text}
     sayfalar.forEach(function (s) {
       var lines = s.satirlar.filter(function (l) {
         return !(kenarda(l) && (SAYFA_NO_RE.test(l.text) || (sayac[normal(l.text)] || 0) >= 3));
       });
       if (!lines.length) return;
+      // Sayfa altı dipnotları: alt kısımda, gövdeden küçük yazıyla, numara/işaretle başlayan satırdan itibaren
+      if (!dipnotlariOku) {
+        var boyutlar = lines.map(function (l) { return l.size; }).sort(function (a, b) { return a - b; });
+        var govdeBoyut = boyutlar[Math.floor(boyutlar.length / 2)];
+        var dip = lines.findIndex(function (l) {
+          return l.rel > 0.55 && l.size <= 0.88 * govdeBoyut && /^([\d]{1,3}|[*†‡§])[\s.)]?\s*\S/.test(l.text);
+        });
+        if (dip > 0 && lines.slice(dip).every(function (l) { return l.size <= 0.92 * govdeBoyut; })) lines = lines.slice(0, dip);
+      }
       // tipik satır aralığı ve sol kenar
       var araliklar = [];
       for (var i = 1; i < lines.length; i++) {
@@ -103,7 +234,8 @@
         blok.forEach(function (l) {
           boyut = Math.max(boyut, l.size);
           if (!t) { t = l.text; return; }
-          if (HARF_TIRE_SONU.test(t) && kucukMu(l.text.charAt(0))) t = t.slice(0, -1) + l.text;
+          if (HARF_TIRE_SONU.test(t) && kucukMu(l.text.charAt(0))) t = tireyiSil(t) + l.text;
+          else if (bolunmusMu(sz, t, l.text)) t += l.text;
           else t += ' ' + l.text;
         });
         paragraflar.push({ sayfa: s.no, text: t.replace(/\s{2,}/g, ' ').trim(), boyut: boyut });
@@ -131,7 +263,8 @@
       if (!/[\p{L}\p{N}]/u.test(p.text) || ICINDEKILER_SATIRI.test(p.text)) return;
       var onceki = sonuc[sonuc.length - 1];
       if (onceki && kucukMu(p.text.charAt(0))) {
-        if (HARF_TIRE_SONU.test(onceki.text)) { onceki.text = onceki.text.slice(0, -1) + p.text; return; }
+        if (HARF_TIRE_SONU.test(onceki.text)) { onceki.text = tireyiSil(onceki.text) + p.text; return; }
+        if (bolunmusMu(sz, onceki.text, p.text)) { onceki.text += p.text; return; }
         if (!CUMLE_SONU.test(onceki.text)) { onceki.text += ' ' + p.text; return; }
       }
       sonuc.push({ sayfa: p.sayfa, text: p.text, boyut: p.boyut });
@@ -321,12 +454,49 @@
       page.cleanup();
       if (i % 5 === 0 || i === son) ilerleme((i - bas + 1) / (son - bas + 1), 'Sayfa ' + i + ' / ' + son + ' okunuyor…');
     }
-    var paragraflar = paragraflaraBol(sayfalar);
+    var kodlama = kodlamaOnar(sayfalar);
+
+    // Metin katmanı bozuk / taranmış sayfaları OCR ile oku (yalnızca bu sayfalar; sağlam sayfalar anında)
+    var ocrSayfa = 0, ocrNedenler = {};
+    if (secenek.ocr) {
+      var adaylar = sayfalar.map(function (s) { return { s: s, neden: sayfaKotuMu(s.satirlar) }; }).filter(function (x) { return x.neden; });
+      var kotu = [];
+      for (var ai = 0; ai < adaylar.length; ai++) {
+        // Neredeyse boş sayfa (kitap adı, "Birinci Kısım", boş sayfa) ancak görüntü içeriyorsa taranmıştır
+        if (adaylar[ai].neden === 'metin yok') {
+          try {
+            var sp = await pdf.getPage(adaylar[ai].s.no);
+            var ops = await sp.getOperatorList();
+            var O = pdfjsLib.OPS;
+            var resimli = ops.fnArray.some(function (f) { return f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintImageMaskXObject || f === O.paintJpegXObject; });
+            sp.cleanup();
+            if (!resimli) continue;
+          } catch (e) { continue; }
+        }
+        ocrNedenler[adaylar[ai].neden] = (ocrNedenler[adaylar[ai].neden] || 0) + 1;
+        kotu.push(adaylar[ai].s);
+      }
+      for (var oi = 0; oi < kotu.length; oi++) {
+        ilerleme(oi / kotu.length, 'Bozuk/taranmış sayfalar görüntüden okunuyor… ' + (oi + 1) + ' / ' + kotu.length);
+        try {
+          var sayfaNesnesi = await pdf.getPage(kotu[oi].no);
+          var satirlarOcr = await secenek.ocr(sayfaNesnesi);
+          sayfaNesnesi.cleanup();
+          if (satirlarOcr && satirlarOcr.length) {
+            satirlarOcr.forEach(function (l) { l.ham = l.text; l.text = temizle(l.text).trim(); });
+            kotu[oi].satirlar = satirlarOcr.filter(function (l) { return l.text; });
+            ocrSayfa++;
+          }
+        } catch (e) { /* bu sayfa olduğu gibi kalır */ }
+      }
+    }
+    var paragraflar = paragraflaraBol(sayfalar, !!secenek.dipnotlar);
     var anonim = /^\(?(anonymous|untitled|unknown|başlıksız)\)?$/i;
     var kitapAdi = (meta.Title || '').trim(); if (anonim.test(kitapAdi)) kitapAdi = '';
     var yazar = (meta.Author || '').trim(); if (anonim.test(yazar)) yazar = '';
     var toplam = paragraflar.reduce(function (a, p) { return a + p.text.length; }, 0);
-    var sonuc = { pdf: pdf, kitapAdi: kitapAdi, yazar: yazar, sayfaSayisi: n, bas: bas, son: son, bolumler: [], yontem: '-', uyari: '' };
+    var sonuc = { pdf: pdf, kitapAdi: kitapAdi, yazar: yazar, sayfaSayisi: n, bas: bas, son: son, bolumler: [], yontem: '-', uyari: '',
+                  kodlamaOnarildi: kodlama, ocrSayfa: ocrSayfa, ocrNedenler: ocrNedenler };
     if (toplam < 5 * (son - bas + 1)) {
       sonuc.uyari = "Bu PDF'te okunabilir metin yok gibi. Taranmış (fotoğraf) bir kitap olabilir; önce OCR ile metne çevrilmesi gerekir.";
       return sonuc;
@@ -462,7 +632,7 @@
   }
 
   var api = { pdfAnaliz: pdfAnaliz, parcala: parcala, cumleParcalari: cumleParcalari, birlestir: birlestir, bol: bol,
-              tahminiDakika: tahminiDakika, dosyaAdi: dosyaAdi,
+              tahminiDakika: tahminiDakika, dosyaAdi: dosyaAdi, sayfaKotuMu: sayfaKotuMu,
               _ic: { paragraflaraBol: paragraflaraBol, baslikBolumleri: baslikBolumleri, boyutSeviyeleri: boyutSeviyeleri, kucukMu: kucukMu } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KitapCore = api;

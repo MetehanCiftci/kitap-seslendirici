@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private volatile Uri gelenPdf;          // "Birlikte aç" / "Paylaş" ile gelen PDF
     private volatile String gelenPdfAdi = "";
     private MediaPlayer oynatici;
+    private com.google.mlkit.vision.text.TextRecognizer tanima;   // OCR (telefonda, internetsiz)
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -205,6 +206,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (oynatici != null) { oynatici.release(); oynatici = null; }
+        if (tanima != null) { tanima.close(); tanima = null; }
         super.onDestroy();
     }
 
@@ -350,6 +352,48 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, "Oynatıcı bulunamadı", Toast.LENGTH_LONG).show();
                 }
             });
+        }
+
+        // ── OCR: bozuk/taranmış sayfalar ──
+        @JavascriptInterface
+        public boolean ocrVar() { return true; }
+
+        /** Sayfa görüntüsünü (JPEG, base64) metne çevirir; sonucu window.ocrSonuc(id, json) ile bildirir. */
+        @JavascriptInterface
+        public void ocr(String id, String b64) {
+            try {
+                byte[] b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length);
+                if (bmp == null) { ocrBitti(id, null); return; }
+                synchronized (MainActivity.this) {
+                    if (tanima == null) tanima = com.google.mlkit.vision.text.TextRecognition.getClient(
+                            com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+                }
+                tanima.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bmp, 0))
+                        .addOnSuccessListener(metin -> {
+                            StringBuilder j = new StringBuilder("[");
+                            for (com.google.mlkit.vision.text.Text.TextBlock blok : metin.getTextBlocks()) {
+                                for (com.google.mlkit.vision.text.Text.Line satir : blok.getLines()) {
+                                    android.graphics.Rect r = satir.getBoundingBox();
+                                    if (r == null) continue;
+                                    if (j.length() > 1) j.append(',');
+                                    j.append("{\"t\":").append(JSONObject.quote(satir.getText()))
+                                            .append(",\"x\":").append(r.left).append(",\"y\":").append(r.top)
+                                            .append(",\"w\":").append(r.width()).append(",\"h\":").append(r.height()).append('}');
+                                }
+                            }
+                            j.append(']');
+                            bmp.recycle();
+                            ocrBitti(id, j.toString());
+                        })
+                        .addOnFailureListener(e -> { bmp.recycle(); ocrBitti(id, null); });
+            } catch (Throwable e) {
+                ocrBitti(id, null);
+            }
+        }
+
+        private void ocrBitti(String id, String json) {
+            js("window.ocrSonuc && window.ocrSonuc(" + JSONObject.quote(id) + "," + (json == null ? "null" : JSONObject.quote(json)) + ")");
         }
 
         @JavascriptInterface
