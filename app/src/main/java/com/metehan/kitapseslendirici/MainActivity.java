@@ -3,6 +3,7 @@ package com.metehan.kitapseslendirici;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -21,6 +22,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
@@ -54,10 +56,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);   // yalnızca test (debug) sürümünde
+        }
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#F6F3EE"));
-        setContentView(web);
-        kenarBosluklari(web);
+        FrameLayout kok = new FrameLayout(this);
+        kok.setBackgroundColor(Color.parseColor("#F6F3EE"));
+        kok.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(kok);
+        kenarBosluklari(kok);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
