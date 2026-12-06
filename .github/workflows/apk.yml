@@ -30,12 +30,22 @@ jobs:
           set -o pipefail
           gradle assembleRelease --no-daemon --stacktrace --warning-mode=summary 2>&1 | tee build.log
 
+      - name: Gerçek Edge TTS testi
+        id: test
+        if: steps.derle.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle :app:testReleaseUnitTest --no-daemon 2>&1 | tee test.log
+
       - name: Sonucu ci-output dalına yaz
         if: always()
         run: |
           mkdir cikti
           cp build.log cikti/ || true
-          printf '%s\n%s\n' "${{ steps.derle.outcome }}" "${{ github.sha }}" > cikti/durum.txt
+          cp test.log cikti/ 2>/dev/null || true
+          cp app/build/edge-test/*.mp3 cikti/ 2>/dev/null || true
+          printf '%s\n%s\ntest=%s\n' "${{ steps.derle.outcome }}" "${{ github.sha }}" "${{ steps.test.outcome }}" > cikti/durum.txt
           cp app/build/outputs/apk/release/*.apk cikti/KitapSeslendirici.apk 2>/dev/null || true
           cd cikti
           git init -q -b ci-output
