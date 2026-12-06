@@ -54,7 +54,7 @@ public class DonusturmeServisi extends Service {
     public static final String EYLEM_DURDUR = "durdur";
     private static final String KANAL = "donusturme";
     private static final int BILDIRIM_ID = 7;
-    static final int ESZAMANLI = 6;
+    static final int ESZAMANLI = 8;
 
     private volatile boolean iptal = false;
     private Thread isci;

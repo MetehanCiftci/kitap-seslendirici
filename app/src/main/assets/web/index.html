@@ -2,110 +2,158 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kitap Seslendirici</title>
 <style>
   :root {
-    --zemin: #F6F3EE; --kart: #FFFFFF; --murekkep: #1F2328; --soluk: #6A6F76; --cizgi: #E4DFD6;
-    --vurgu: #0F6B5C; --vurgu-acik: #E3F1EE; --hata: #B3261E; --hata-acik: #FCEBEA; --uyari-acik: #FFF4DC;
+    --zemin: #F4F0E8; --kart: #FFFDF8; --murekkep: #1F2328; --soluk: #69707A; --cizgi: #E2DCCF;
+    --vurgu: #0F6B5C; --vurgu-acik: #E2F0EC; --vurgu-yazi: #FFFDF8; --isaret: #FFE680;
+    --hata: #B3261E; --hata-acik: #FCEBEA; --uyari-acik: #FFF3D6; --golge: rgba(0,0,0,.08);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --zemin: #14181B; --kart: #1C2125; --murekkep: #E8E4DA; --soluk: #9AA1A9; --cizgi: #2C3338;
+      --vurgu: #5CC8B2; --vurgu-acik: #173A34; --vurgu-yazi: #0E1513; --isaret: #5E5014;
+      --hata: #F2B8B5; --hata-acik: #3B1D1B; --uyari-acik: #3A3016; --golge: rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; min-width: 0; }
   html, body { margin: 0; background: var(--zemin); color: var(--murekkep);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; }
-  header { display: flex; align-items: center; gap: 12px; padding: 6px 2px 14px; }
-  header svg { flex: none; }
-  header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
-  header p { margin: 0; color: var(--soluk); font-size: 13px; }
-  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-  .kart h2 { font-size: 15px; margin: 0 0 12px; font-weight: 650; }
+    font: 16px/1.45 system-ui, -apple-system, Roboto, sans-serif; overflow-x: hidden; }
+  main { max-width: 680px; margin: 0 auto; padding: 12px 16px 40px; }
   .gizli { display: none !important; }
-  button, .dugme { font: inherit; font-weight: 600; border: 0; border-radius: 12px; min-height: 48px; padding: 0 18px;
-    background: var(--vurgu); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  button, .dugme { font: inherit; font-weight: 600; border: 0; border-radius: 12px; min-height: 46px; padding: 0 16px;
+    background: var(--vurgu); color: var(--vurgu-yazi); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   button.ikincil { background: var(--vurgu-acik); color: var(--vurgu); }
   button.duz { background: transparent; color: var(--vurgu); padding: 0 8px; min-height: 40px; }
   button.tehlike { background: var(--hata-acik); color: var(--hata); }
   button:disabled { opacity: .45; }
   .tam { width: 100%; }
-  .sec-alani { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 10px; border: 2px dashed var(--cizgi);
-    border-radius: 14px; text-align: center; color: var(--soluk); }
-  .sec-alani input { display: none; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .kart h2 { font-size: 16px; margin: 0 0 10px; }
+  .kucuk { font-size: 13px; color: var(--soluk); }
+  .bant { border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
+  .bant.uyari { background: var(--uyari-acik); } .bant.hata { background: var(--hata-acik); color: var(--hata); }
+  .dugmeler { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; } .dugmeler > * { flex: 1; }
+  .bar { height: 8px; border-radius: 6px; background: var(--vurgu-acik); overflow: hidden; margin: 10px 0 6px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--vurgu); transition: width .4s; }
   label.alan { display: block; font-size: 13px; color: var(--soluk); margin: 10px 0 4px; }
   input[type=text], input[type=number], select { width: 100%; font: inherit; color: inherit; min-height: 46px; padding: 0 12px;
-    border: 1px solid var(--cizgi); border-radius: 10px; background: #fff; }
-  .satir { display: flex; gap: 10px; align-items: flex-end; }
-  .satir > * { flex: 1; min-width: 0; }
-  .hiz { display: flex; align-items: center; gap: 12px; }
-  .hiz input { flex: 1; accent-color: var(--vurgu); height: 32px; }
-  .hiz output { width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-  .kucuk { font-size: 13px; color: var(--soluk); }
-  .dosya-bilgi { display: flex; gap: 12px; align-items: center; }
-  .dosya-bilgi canvas { width: 56px; border-radius: 4px; border: 1px solid var(--cizgi); flex: none; }
-  .dosya-bilgi b { display: block; overflow-wrap: anywhere; }
-  ul.bolumler { list-style: none; margin: 0; padding: 0; }
-  ul.bolumler li { border-top: 1px solid var(--cizgi); }
-  ul.bolumler li:first-child { border-top: 0; }
-  .bolum { display: flex; align-items: center; gap: 12px; min-height: 52px; }
-  .bolum input { width: 22px; height: 22px; accent-color: var(--vurgu); flex: none; }
-  .bolum .ad { flex: 1; min-width: 0; padding: 8px 0; }
-  .bolum .ad span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bolum .ad small { color: var(--soluk); }
-  .bolum button { min-height: 40px; padding: 0 10px; font-size: 13px; }
-  .onizleme { white-space: pre-wrap; font-size: 14px; color: #3b4047; background: var(--zemin); border-radius: 10px; padding: 12px;
-    margin: 0 0 12px; max-height: 260px; overflow: auto; }
-  .ozet { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0 12px; }
-  .bar { height: 10px; border-radius: 6px; background: var(--vurgu-acik); overflow: hidden; margin: 12px 0 8px; }
-  .bar div { height: 100%; width: 0; background: var(--vurgu); transition: width .4s; }
-  .bant { border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
-  .bant.uyari { background: var(--uyari-acik); }
-  .bant.hata { background: var(--hata-acik); color: var(--hata); }
-  .bant.bilgi { background: var(--vurgu-acik); color: #0b4a40; }
-  .dugmeler { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-  .dugmeler > * { flex: 1; }
-  details summary { cursor: pointer; color: var(--soluk); font-size: 14px; min-height: 40px; display: flex; align-items: center; }
-  .donen { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: d 0.8s linear infinite; }
-  @keyframes d { to { transform: rotate(360deg); } }
+    border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart); }
+  .ust { display: flex; align-items: center; gap: 12px; padding: 4px 0 14px; }
+  .ust h1 { font-size: 20px; margin: 0; flex: 1; letter-spacing: -.01em; }
+  .ust .geri { width: 44px; min-height: 44px; padding: 0; background: transparent; color: var(--murekkep); }
+  .logo { flex: none; }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true">
-      <rect width="48" height="48" rx="12" fill="#0F6B5C"/>
-      <path d="M12 14c4-1.6 8-1.6 11 .8v20c-3-2.4-7-2.4-11-.8z" fill="#F6F3EE"/>
-      <path d="M25 14.8c1.5-1.2 3.2-1.8 5-1.9v20c-1.8.1-3.5.7-5 1.9z" fill="#F6F3EE" opacity=".85"/>
-      <path d="M33.5 19.5a6 6 0 0 1 0 9M36.5 16.5a10 10 0 0 1 0 15" stroke="#F6F3EE" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-    </svg>
-    <div><h1>Kitap Seslendirici</h1><p>PDF kitapları sesli kitaba çevirir</p></div>
-  </header>
 
-  <div id="yarimBant" class="bant uyari gizli">
-    <div>Yarıda kalmış bir iş var: <b id="yarimAd"></b></div>
-    <div class="dugmeler"><button id="devamDugme">Kaldığı yerden devam et</button><button class="tehlike" id="yarimSil">Vazgeç</button></div>
+<!-- ════════════ KİTAPLIĞIM ════════════ -->
+<style>
+  .kitap { display: flex; gap: 14px; align-items: center; cursor: pointer; }
+  .kitap img, .kitap .bos-kapak { width: 58px; height: 82px; object-fit: cover; border-radius: 6px; border: 1px solid var(--cizgi);
+    flex: none; background: var(--vurgu-acik); }
+  .kitap .bilgi { flex: 1; }
+  .kitap b { display: block; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .kitap .menu { flex: none; width: 40px; min-height: 40px; padding: 0; background: transparent; color: var(--soluk); font-size: 22px; }
+  .bos-durum { text-align: center; padding: 40px 16px; color: var(--soluk); }
+  .bos-durum svg { margin-bottom: 8px; }
+  .etiket { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--vurgu-acik); color: var(--vurgu); }
+  .etiket.uyari { background: var(--uyari-acik); color: inherit; }
+</style>
+<main id="ekranKitaplik" class="gizli">
+  <div class="ust">
+    <svg class="logo" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--vurgu)"/>
+      <path d="M12 14c4-1.6 8-1.6 11 .8v20c-3-2.4-7-2.4-11-.8z" fill="var(--kart)"/><path d="M25 14.8c1.5-1.2 3.2-1.8 5-1.9v20c-1.8.1-3.5.7-5 1.9z" fill="var(--kart)" opacity=".85"/>
+      <path d="M33.5 19.5a6 6 0 0 1 0 9M36.5 16.5a10 10 0 0 1 0 15" stroke="var(--kart)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <h1>Kitaplığım</h1>
+    <button id="yeniKitapDugme">＋ Yeni kitap</button>
   </div>
 
-  <!-- 1. PDF seçimi -->
+  <section id="aktifKart" class="kart gizli">
+    <div class="kucuk" style="font-weight:600;color:var(--vurgu)">Dönüştürülüyor</div>
+    <b id="aktifAd"></b>
+    <div class="bar"><i id="aktifBar"></i></div>
+    <div class="kucuk" id="aktifMesaj"></div>
+    <div id="aktifHata" class="bant hata gizli" style="margin:10px 0 0"></div>
+    <div class="dugmeler">
+      <button id="aktifDinle" disabled>▶ Dinle</button>
+      <button class="tehlike" id="aktifDurdur">Durdur</button>
+      <button class="gizli" id="aktifDevam">Devam et</button>
+    </div>
+  </section>
+
+  <div id="yarimBant" class="bant uyari gizli">
+    <div>Yarıda kalmış bir dönüştürme var: <b id="yarimAd"></b></div>
+    <div class="dugmeler"><button id="yarimDevam">Kaldığı yerden devam et</button><button class="tehlike" id="yarimSil">Vazgeç</button></div>
+  </div>
+
+  <div id="kitapListesi"></div>
+  <div id="bosKitaplik" class="bos-durum gizli">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--vurgu)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5c3-1.2 6-1.2 8.5.6v14c-2.5-1.8-5.5-1.8-8.5-.6z"/><path d="M12.5 5.6c1.6-1.2 3.4-1.7 5.5-1.6v14c-2.1-.1-3.9.4-5.5 1.6z"/><path d="M20.5 9a3 3 0 0 1 0 5"/></svg>
+    <p>Kitaplığın boş.<br>Bir PDF seç; bölümlere ayırıp seslendirelim.</p>
+    <button id="ilkKitap">PDF kitap ekle</button>
+  </div>
+  <p class="kucuk" style="text-align:center;margin-top:24px" id="surum"></p>
+</main>
+
+<!-- ════════════ YENİ KİTAP ════════════ -->
+<style>
+  .sec-alani { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 10px; border: 2px dashed var(--cizgi);
+    border-radius: 14px; text-align: center; color: var(--soluk); cursor: pointer; }
+  .sec-alani input { display: none; }
+  .dosya-bilgi { display: flex; gap: 12px; align-items: center; }
+  .dosya-bilgi canvas { width: 52px; border-radius: 4px; border: 1px solid var(--cizgi); flex: none; background: #fff; }
+  .dosya-bilgi b { display: block; overflow-wrap: anywhere; }
+  .satir { display: flex; gap: 10px; align-items: flex-end; } .satir > * { flex: 1; }
+  .hiz { display: flex; align-items: center; gap: 12px; }
+  .hiz input { flex: 1; accent-color: var(--vurgu); height: 32px; }
+  .hiz output { width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  ul.bolumler { list-style: none; margin: 0; padding: 0; }
+  ul.bolumler > li { border-top: 1px solid var(--cizgi); }
+  ul.bolumler > li:first-child { border-top: 0; }
+  .bolum { display: flex; align-items: center; gap: 10px; min-height: 54px; }
+  .bolum input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--vurgu); flex: none; }
+  .bolum .ad { flex: 1; padding: 8px 0; }
+  .bolum .ad span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bolum .ad small { color: var(--soluk); }
+  .bolum .ad input { min-height: 40px; }
+  .bolum button { min-height: 38px; padding: 0 8px; font-size: 13px; }
+  .bolum-arac { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 0 10px 32px; }
+  .bolum-arac button { min-height: 36px; font-size: 13px; padding: 0 10px; }
+  .onizleme { font-size: 14px; color: var(--murekkep); background: var(--zemin); border-radius: 10px; padding: 4px 12px; margin: 0 0 12px 32px;
+    max-height: 320px; overflow: auto; }
+  .onizleme p { margin: 8px 0; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+  .onizleme p:active, .onizleme p.secili { background: var(--vurgu-acik); }
+  .onizleme .kes { display: block; margin-top: 6px; }
+  .ozet { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0 12px; }
+  details summary { cursor: pointer; color: var(--soluk); font-size: 14px; min-height: 40px; display: flex; align-items: center; }
+</style>
+<main id="ekranYeni" class="gizli">
+  <div class="ust"><button class="geri" id="yeniGeri" aria-label="Geri">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1>Yeni kitap</h1></div>
+
   <section class="kart" id="secKart">
     <label class="sec-alani" id="secAlani">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F6B5C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--vurgu)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
       <span class="dugme">PDF kitap seç</span>
       <span class="kucuk">Dosya yöneticisinden "Birlikte aç → Kitap Seslendirici" de kullanabilirsin.</span>
       <input type="file" id="dosya" accept="application/pdf">
     </label>
     <div id="dosyaBilgi" class="dosya-bilgi gizli">
       <canvas id="kapak"></canvas>
-      <div style="flex:1;min-width:0"><b id="dosyaAd"></b><span class="kucuk" id="dosyaDetay"></span></div>
+      <div style="flex:1"><b id="dosyaAd"></b><span class="kucuk" id="dosyaDetay"></span></div>
       <button class="duz" id="baskaPdf">Değiştir</button>
     </div>
     <div id="okunuyor" class="gizli" style="margin-top:12px">
       <div class="kucuk" id="okunuyorMesaj">PDF okunuyor…</div>
-      <div class="bar"><div id="okunuyorBar"></div></div>
+      <div class="bar"><i id="okunuyorBar"></i></div>
     </div>
   </section>
 
   <div id="uyariBant" class="bant uyari gizli"></div>
 
-  <!-- 2. Ayarlar -->
   <section class="kart gizli" id="ayarKart">
     <h2>Ayarlar</h2>
     <label class="alan" for="kitapAdi">Kitap adı</label>
@@ -121,54 +169,112 @@
       <option value="en-GB-RyanNeural">Ryan (İngilizce İngiltere, erkek)</option>
       <option value="en-GB-SoniaNeural">Sonia (İngilizce İngiltere, kadın)</option>
     </select>
-    <label class="alan" for="hiz">Okuma hızı</label>
+    <label class="alan" for="hiz">Kayıt hızı <span class="kucuk">(dinlerken ayrıca hızlandırabilirsin)</span></label>
     <div class="hiz"><input type="range" id="hiz" min="-50" max="100" step="5" value="0"><output id="hizYazi">+0%</output></div>
     <div class="dugmeler"><button class="ikincil" id="dene">▶ Sesi dene</button></div>
     <div class="kucuk" id="ornekMesaj" style="margin-top:6px"></div>
     <details style="margin-top:8px">
-      <summary>Gelişmiş: sayfa aralığı ve bölümleme</summary>
+      <summary>Sayfa aralığı (önsöz, dizin vb. atlamak için)</summary>
       <div class="satir">
         <div><label class="alan" for="bas">İlk sayfa</label><input type="number" id="bas" min="1" value="1" inputmode="numeric"></div>
         <div><label class="alan" for="son">Son sayfa</label><input type="number" id="son" min="1" inputmode="numeric"></div>
       </div>
-      <label class="alan" for="mod">Bölümleme</label>
-      <select id="mod">
-        <option value="otomatik">Otomatik (içindekiler / bölüm başlıkları)</option>
-        <option value="sabit">Sabit uzunluk (~30 dakikalık kısımlar)</option>
-      </select>
-      <div class="dugmeler"><button class="ikincil" id="yeniden">Bölümleri yeniden çıkar</button></div>
-      <p class="kucuk">Önsözü, kaynakçayı veya dizini atlamak için sayfa aralığını daralt.</p>
+      <div class="dugmeler"><button class="ikincil" id="yeniden">Bu aralıkla yeniden çıkar</button></div>
     </details>
   </section>
 
-  <!-- 3. Bölümler -->
   <section class="kart gizli" id="bolumKart">
-    <div class="ozet"><h2 style="margin:0">Bölümler</h2><button class="duz" id="hepsi">Hiçbirini seçme</button></div>
-    <div class="kucuk" id="yontem"></div>
+    <h2>Bölümler</h2>
+    <label class="alan" for="yontem" style="margin-top:0">Bölümleme yöntemi</label>
+    <select id="yontem"></select>
+    <p class="kucuk">Bir bölüme dokunup <b>adını değiştirebilir</b>, <b>Göz at</b> ile metnine bakıp istediğin paragraftan <b>bölebilir</b>,
+      ya da <b>Birleştir</b> ile üsttekine katabilirsin.</p>
+    <div class="ozet"><span class="kucuk" id="ozet"></span><button class="duz" id="hepsi">Hiçbirini seçme</button></div>
     <ul class="bolumler" id="bolumListe"></ul>
-    <div class="ozet"><span class="kucuk" id="ozet"></span></div>
-    <button class="tam" id="donustur">Sesli kitaba dönüştür</button>
-    <p class="kucuk">İnternet bağlantısı gerekir. Telefonu şarja takıp bırakabilirsin; ekran kapansa da devam eder.</p>
+    <button class="tam" id="donustur" style="margin-top:12px">Sesli kitaba dönüştür</button>
+    <p class="kucuk">İnternet gerekir. İlk bölüm hazır olur olmaz dinlemeye başlayabilirsin; kalan bölümler arkada dönüşmeye devam eder.</p>
   </section>
-
-  <!-- 4. İlerleme -->
-  <section class="kart gizli" id="ilerlemeKart">
-    <h2 id="ilerlemeBaslik">Dönüştürülüyor</h2>
-    <div class="bar"><div id="ilerlemeBar"></div></div>
-    <div class="kucuk" id="ilerlemeMesaj"></div>
-    <div id="hataBant" class="bant hata gizli" style="margin-top:12px"></div>
-    <div class="dugmeler">
-      <button class="tehlike" id="durdur">Durdur</button>
-      <button class="gizli" id="devam2">Kaldığı yerden devam et</button>
-      <button class="gizli" id="dinle">▶ Dinle</button>
-      <button class="ikincil gizli" id="yeniKitap">Yeni kitap</button>
-    </div>
-    <p class="kucuk gizli" id="bittiNot">Dosyalar: <b>Müzik › Sesli Kitaplar</b> klasöründe. Kaldığın yeri hatırlaması için
-      "Smart AudioBook Player" gibi bir sesli kitap oynatıcısı öneririm; klasörü kitap olarak tanır.</p>
-  </section>
-
-  <p class="kucuk" style="text-align:center" id="surum"></p>
 </main>
+
+<!-- ════════════ OYNATICI ════════════ -->
+<style>
+  #ekranOynatici main { padding-bottom: 240px; }
+  .oy-ust { display: flex; align-items: center; gap: 10px; padding: 4px 0 10px; }
+  .oy-ust img { width: 40px; height: 56px; border-radius: 4px; object-fit: cover; border: 1px solid var(--cizgi); flex: none; }
+  .oy-ust .bilgi { flex: 1; }
+  .oy-ust b { display: block; font-size: 16px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .metin { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 18px 18px 26px;
+    font-family: "Noto Serif", Georgia, serif; font-size: 19px; line-height: 1.7; }
+  .metin h2 { font-size: 22px; line-height: 1.25; margin: 0 0 14px; }
+  .metin p { margin: 0 0 1em; }
+  .metin span { border-radius: 3px; transition: background .2s; }
+  .metin span.su { background: var(--isaret); box-shadow: 0 0 0 3px var(--isaret); }
+  .metin .bekliyor { font-family: system-ui, sans-serif; font-size: 15px; color: var(--soluk); text-align: center; padding: 30px 0; }
+  .takip { position: fixed; right: 16px; bottom: 228px; box-shadow: 0 4px 14px var(--golge); border-radius: 999px; min-height: 40px; font-size: 14px; }
+  .kontrol { position: fixed; left: 0; right: 0; bottom: 0; background: var(--kart); border-top: 1px solid var(--cizgi);
+    box-shadow: 0 -8px 24px var(--golge); padding: 8px 16px 12px; }
+  .kontrol .ic { max-width: 680px; margin: 0 auto; }
+  .zaman { display: flex; justify-content: space-between; font-size: 12px; color: var(--soluk); font-variant-numeric: tabular-nums; }
+  .kontrol input[type=range] { width: 100%; accent-color: var(--vurgu); height: 30px; margin: 0; }
+  .tuslar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 2px 0 8px; }
+  .yuvarlak { width: 50px; height: 50px; min-height: 50px; padding: 0; border-radius: 50%; background: var(--vurgu-acik); color: var(--vurgu); }
+  .yuvarlak.buyuk { width: 66px; height: 66px; background: var(--vurgu); color: var(--vurgu-yazi); }
+  .yuvarlak svg { width: 24px; height: 24px; }
+  .yuvarlak .sn { font-size: 11px; font-weight: 700; margin-left: -2px; }
+  .alt-ayar { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; }
+  .alt-ayar select { min-height: 42px; font-size: 14px; padding: 0 8px; }
+</style>
+<div id="ekranOynatici" class="gizli">
+  <main>
+    <div class="oy-ust">
+      <button class="geri" id="oyGeri" aria-label="Kitaplığa dön" style="width:44px;min-height:44px;padding:0;background:transparent;color:var(--murekkep)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <img id="oyKapak" alt="">
+      <div class="bilgi"><b id="oyAd"></b><span class="kucuk" id="oyBilgi"></span></div>
+    </div>
+    <article class="metin" id="metin"></article>
+  </main>
+  <button class="takip ikincil gizli" id="takipEt">⤓ Okunan yere dön</button>
+  <div class="kontrol">
+    <div class="ic">
+      <input type="range" id="sarma" min="0" max="1000" value="0" aria-label="Bölüm içinde konum">
+      <div class="zaman"><span id="gecen">0:00</span><span id="bolumYazi"></span><span id="toplamSure">0:00</span></div>
+      <div class="tuslar">
+        <button class="yuvarlak" id="oncekiBolum" aria-label="Önceki bölüm"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="yuvarlak" id="geri15" aria-label="15 saniye geri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span class="sn">15</span></button>
+        <button class="yuvarlak buyuk" id="oynat" aria-label="Oynat"><svg viewBox="0 0 24 24" fill="currentColor" id="oynatIkon"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="yuvarlak" id="ileri30" aria-label="30 saniye ileri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/></svg><span class="sn">30</span></button>
+        <button class="yuvarlak" id="sonrakiBolum" aria-label="Sonraki bölüm"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="alt-ayar">
+        <select id="dinlemeHizi" aria-label="Dinleme hızı">
+          <option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option>
+          <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
+        <select id="uyku" aria-label="Uyku zamanlayıcısı">
+          <option value="0">Uyku: yok</option><option value="10">Uyku: 10 dk</option><option value="20">Uyku: 20 dk</option><option value="30">Uyku: 30 dk</option>
+          <option value="60">Uyku: 60 dk</option><option value="-1">Uyku: bölüm sonu</option></select>
+        <select id="bolumSec" aria-label="Bölüm"></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Onay penceresi -->
+<style>
+  .perde { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .pencere { background: var(--kart); width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 20px 16px 22px; }
+  .pencere h3 { margin: 0 0 8px; font-size: 18px; }
+  .pencere label { display: flex; gap: 10px; align-items: center; margin: 14px 0 4px; font-size: 15px; }
+  .pencere input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--vurgu); }
+</style>
+<div class="perde gizli" id="perde">
+  <div class="pencere" role="dialog" aria-modal="true" aria-labelledby="pencereBaslik">
+    <h3 id="pencereBaslik"></h3>
+    <div id="pencereMetin" class="kucuk"></div>
+    <label id="pencereSecenekKap" class="gizli"><input type="checkbox" id="pencereSecenek"> <span id="pencereSecenekYazi"></span></label>
+    <div class="dugmeler"><button class="ikincil" id="pencereVazgec">Vazgeç</button><button class="tehlike" id="pencereTamam"></button></div>
+  </div>
+</div>
 
 <script src="pdf.min.js"></script>
 <script src="kitap-core.js"></script>

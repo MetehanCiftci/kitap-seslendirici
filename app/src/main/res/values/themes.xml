@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- DayNight: telefon gece modundaysa WebView de koyu temayı (prefers-color-scheme: dark) görür -->
+    <style name="Tema" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/zemin</item>
         <item name="android:statusBarColor">@color/zemin</item>
         <item name="android:navigationBarColor">@color/zemin</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/acik_tema</item>
+        <item name="android:windowLightNavigationBar">@bool/acik_tema</item>
         <item name="android:colorAccent">@color/vurgu</item>
     </style>
 </resources>

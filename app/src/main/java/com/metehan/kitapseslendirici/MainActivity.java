@@ -60,9 +60,10 @@ public class MainActivity extends Activity {
             WebView.setWebContentsDebuggingEnabled(true);   // yalnızca test (debug) sürümünde
         }
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#F6F3EE"));
+        int zemin = getColor(R.color.zemin);
+        web.setBackgroundColor(zemin);
         FrameLayout kok = new FrameLayout(this);
-        kok.setBackgroundColor(Color.parseColor("#F6F3EE"));
+        kok.setBackgroundColor(zemin);
         kok.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(kok);
         kenarBosluklari(kok);

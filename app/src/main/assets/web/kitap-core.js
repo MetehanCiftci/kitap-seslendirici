@@ -12,6 +12,7 @@
 
   var SABIT_BOLUM_UZUNLUGU = 25000; // ~30 dk
   var KISA_BOLUM_ESIGI = 400;
+  var HEDEF_BOLUM = 15000;           // varsayılan seviye seçiminde hedef ortalama bölüm (~18 dk)
   var SANIYEDE_KARAKTER = 14.0;
 
   var CUMLE_SONU = /[.!?…:;"”»')]$/;
@@ -98,13 +99,14 @@
       var blok = [];
       function blokBitir() {
         if (!blok.length) return;
-        var t = '';
+        var t = '', boyut = 0;
         blok.forEach(function (l) {
-          if (!t) { t = l; return; }
-          if (HARF_TIRE_SONU.test(t) && kucukMu(l.charAt(0))) t = t.slice(0, -1) + l;
-          else t += ' ' + l;
+          boyut = Math.max(boyut, l.size);
+          if (!t) { t = l.text; return; }
+          if (HARF_TIRE_SONU.test(t) && kucukMu(l.text.charAt(0))) t = t.slice(0, -1) + l.text;
+          else t += ' ' + l.text;
         });
-        paragraflar.push({ sayfa: s.no, text: t.replace(/\s{2,}/g, ' ').trim() });
+        paragraflar.push({ sayfa: s.no, text: t.replace(/\s{2,}/g, ' ').trim(), boyut: boyut });
         blok = [];
       }
       for (var j = 0; j < lines.length; j++) {
@@ -112,13 +114,13 @@
         var yeni = false;
         if (once) {
           var bosluk = l.y - once.y;
-          var boyutFarki = Math.abs(l.size - once.size) > 0.2 * tipikBoyut;
+          var boyutFarki = Math.abs(l.size - once.size) > 0.12 * tipikBoyut;
           var girinti = l.x - solKenar > 0.8 * l.size && CUMLE_SONU.test(once.text);
           var kisaOnceki = once.xEnd < sagKenar - 3 * tipikBoyut && CUMLE_SONU.test(once.text) && !boyutFarki;
           yeni = bosluk > 1.45 * tipik || bosluk < 0 || boyutFarki || girinti || (kisaOnceki && l.x - solKenar > 0.5 * l.size);
         }
         if (yeni) blokBitir();
-        blok.push(l.text);
+        blok.push(l);
       }
       blokBitir();
     });
@@ -132,7 +134,7 @@
         if (HARF_TIRE_SONU.test(onceki.text)) { onceki.text = onceki.text.slice(0, -1) + p.text; return; }
         if (!CUMLE_SONU.test(onceki.text)) { onceki.text += ' ' + p.text; return; }
       }
-      sonuc.push({ sayfa: p.sayfa, text: p.text });
+      sonuc.push({ sayfa: p.sayfa, text: p.text, boyut: p.boyut });
     });
     return sonuc;
   }
@@ -167,17 +169,18 @@
     return liste;
   }
 
-  function tocBolumleri(paragraflar, toc, bas, son) {
-    var toplam = paragraflar.reduce(function (a, p) { return a + p.text.length; }, 0) || 1;
+  /** İçindekilerde 2+ girişi olan her seviye (1 = en üst). */
+  function tocSeviyeleri(toc, bas, son) {
     var seviyeler = Array.from(new Set(toc.map(function (t) { return t[0]; }))).sort(function (a, b) { return a - b; });
-    var girisler = null;
-    for (var si = 0; si < seviyeler.length; si++) {
-      var L = seviyeler[si];
-      var aday = toc.filter(function (t) { return t[0] <= L && t[2] >= bas && t[2] <= son; })
-                    .map(function (t) { return [t[1], t[2]]; });
-      if (aday.length >= 2) { girisler = aday; if (toplam / aday.length <= 60000) break; }
-    }
-    if (!girisler) return null;
+    return seviyeler.filter(function (L) {
+      return toc.filter(function (t) { return t[0] <= L && t[2] >= bas && t[2] <= son; }).length >= 2;
+    });
+  }
+
+  function tocBolumleri(paragraflar, toc, bas, son, seviye) {
+    var girisler = toc.filter(function (t) { return t[0] <= seviye && t[2] >= bas && t[2] <= son; })
+                      .map(function (t) { return [t[1], t[2]]; });
+    if (girisler.length < 2) return null;
     girisler.sort(function (a, b) { return a[1] - b[1]; });
 
     var kesimler = [];
@@ -207,6 +210,52 @@
       bolumler.push(Bolum(k[1], ps));
     });
     return bolumler;
+  }
+
+  /**
+   * Başlık yazı boyutuna göre bölümleme: gövde metninden belirgin büyük, kısa satırlar başlık sayılır.
+   * Birden çok başlık boyutu varsa (kısım / bölüm / alt başlık) ortalama bölüm uzunluğu makul olan en büyük seviye seçilir.
+   */
+  function boyutSeviyeleri(paragraflar) {
+    if (!paragraflar.length) return [];
+    var olcum = paragraflar.filter(function (p) { return p.boyut; })
+      .map(function (p) { return [p.boyut, p.text.length]; }).sort(function (a, b) { return a[0] - b[0]; });
+    if (!olcum.length) return [];
+    var toplamUz = olcum.reduce(function (a, x) { return a + x[1]; }, 0), birikim = 0, govde = olcum[0][0];
+    for (var i = 0; i < olcum.length; i++) { birikim += olcum[i][1]; if (birikim >= toplamUz / 2) { govde = olcum[i][0]; break; } }
+
+    // aday başlıklar: gövdeden belirgin büyük, kısa satırlar
+    var adaylar = [];
+    paragraflar.forEach(function (p, k) {
+      var kelime = p.text.split(/\s+/).length;
+      var metinli = /\p{L}/u.test(p.text) || /^[\dIVXLC]{1,6}[.)]?$/.test(p.text.trim());
+      if (p.boyut >= 1.18 * govde && p.text.length <= 120 && kelime <= 15 && metinli && !ICINDEKILER_SATIRI.test(p.text)) adaylar.push(k);
+    });
+    var yuvarla = function (k) { return Math.round(paragraflar[k].boyut * 2) / 2; };
+    var esikler = Array.from(new Set(adaylar.map(yuvarla))).sort(function (a, b) { return b - a; });
+    var sonuc = [], oncekiSayi = 0;
+    esikler.forEach(function (esik) {
+      // bu seviyedeki başlıklar; aynı sayfada art arda gelenler tek başlık ("4" + "Dönüş")
+      var gruplar = [];
+      adaylar.filter(function (k) { return yuvarla(k) >= esik; }).forEach(function (k) {
+        var son = gruplar[gruplar.length - 1];
+        if (son && son.bitis === k - 1 && son.metinler.length < 3 && paragraflar[son.bitis].sayfa === paragraflar[k].sayfa) {
+          son.bitis = k; son.metinler.push(paragraflar[k].text);
+        } else gruplar.push({ bas: k, bitis: k, metinler: [paragraflar[k].text] });
+      });
+      if (gruplar.length < 2 || gruplar.length > 300) return;
+      var ayniSayi = gruplar.length === oncekiSayi;   // aynı bölünme, daha ayrıntılı başlık ("1" → "1: Kayıp Şehir")
+      oncekiSayi = gruplar.length;
+      var bolumler = [];
+      if (gruplar[0].bas > 0) bolumler.push(Bolum('Ön Kısım', paragraflar.slice(0, gruplar[0].bas).map(function (p) { return p.text; })));
+      gruplar.forEach(function (g, n) {
+        var bitis = n + 1 < gruplar.length ? gruplar[n + 1].bas : paragraflar.length;
+        var baslik = g.metinler.reduce(function (a, m) { return a ? (CUMLE_SONU.test(a) ? a + ' ' + m : a + ': ' + m) : m; }, '');
+        bolumler.push(Bolum(baslik.replace(/[ .:]+$/, ''), paragraflar.slice(g.bas, bitis).map(function (p) { return p.text; })));
+      });
+      if (ayniSayi) sonuc[sonuc.length - 1] = bolumler; else sonuc.push(bolumler);
+    });
+    return sonuc;
   }
 
   function baslikBolumleri(paragraflar) {
@@ -282,20 +331,41 @@
       sonuc.uyari = "Bu PDF'te okunabilir metin yok gibi. Taranmış (fotoğraf) bir kitap olabilir; önce OCR ile metne çevrilmesi gerekir.";
       return sonuc;
     }
-    var bolumler = null, yontem = '';
-    if (secenek.mod !== 'sabit') {
-      var toc = await icindekiler(pdf);
-      if (toc.length) { bolumler = tocBolumleri(paragraflar, toc, bas, son); yontem = 'PDF içindekiler listesi'; }
-      if (!bolumler) { bolumler = baslikBolumleri(paragraflar); yontem = 'metindeki bölüm başlıkları'; }
-    }
-    if (!bolumler) {
-      bolumler = sabitBolumler(paragraflar);
-      yontem = secenek.mod === 'sabit' ? 'sabit uzunluk' : 'sabit uzunluk (bölüm başlığı bulunamadı)';
-    }
-    sonuc.bolumler = kisalariBirlestir(bolumler).map(function (b) {
-      return { baslik: b.baslik, paragraflar: b.paragraflar, karakter: karakter(b) };
+    var toc = await icindekiler(pdf);
+    var hazirla = function (b) {
+      return b ? kisalariBirlestir(b).map(function (x) { return { baslik: x.baslik, paragraflar: x.paragraflar, karakter: karakter(x) }; }) : null;
+    };
+    // Bütün yöntemler ve seviyeler bir kerede: arayüzde aralarında anında geçilebilir
+    var secenekler = [];
+    var ekle = function (anahtar, ad, tur, derinlik, b) {
+      b = hazirla(b);
+      if (!b || !b.length) return;
+      var imza = b.map(function (x) { return x.baslik + ':' + x.karakter; }).join('|');
+      if (secenekler.some(function (o) { return o.imza === imza; })) return;
+      secenekler.push({ anahtar: anahtar, ad: ad, tur: tur, derinlik: derinlik, bolumler: b, imza: imza });
+    };
+    tocSeviyeleri(toc, bas, son).forEach(function (L, i) {
+      ekle('icindekiler-' + L, 'İçindekiler, ' + L + '. seviye', 'icindekiler', i, tocBolumleri(paragraflar, toc, bas, son, L));
     });
-    sonuc.yontem = yontem;
+    boyutSeviyeleri(paragraflar).forEach(function (b, i) {
+      ekle('boyut-' + (i + 1), 'Başlık yazı boyutu, ' + (i + 1) + '. seviye', 'boyut', i, b);
+    });
+    ekle('desen', '"Bölüm" kelimeli başlıklar', 'desen', 0, baslikBolumleri(paragraflar));
+    ekle('sabit', 'Sabit uzunluk (~30 dk)', 'sabit', 0, sabitBolumler(paragraflar));
+    sonuc.secenekler = secenekler;
+
+    // Varsayılan: içindekiler > yazı boyutu > "Bölüm" deseni > sabit. Seviyeler arasında
+    // ortalama bölüm ~18 dk'ya (15000 karakter) en yakın olan; her alt seviye biraz cezalı.
+    var puan = function (o) { return Math.abs(Math.log((toplam / o.bolumler.length) / HEDEF_BOLUM)) + 0.3 * o.derinlik; };
+    var sec = null;
+    var turler = secenek.mod && secenek.mod !== 'otomatik' ? [secenek.mod] : ['icindekiler', 'boyut', 'desen', 'sabit'];
+    for (var ti = 0; ti < turler.length && !sec; ti++) {
+      secenekler.filter(function (o) { return o.tur === turler[ti]; }).forEach(function (o) { if (!sec || puan(o) < puan(sec)) sec = o; });
+    }
+    sec = sec || secenekler[secenekler.length - 1];
+    sonuc.yontemAnahtari = sec.anahtar;
+    sonuc.bolumler = sec.bolumler;
+    sonuc.yontem = sec.ad;
     return sonuc;
   }
 
@@ -329,6 +399,58 @@
     return parcalar.filter(function (p) { return /[\p{L}\p{N}]/u.test(p); });
   }
 
+  /** Bölüm → seslendirme yapısı: cümleler [[paragrafNo, metin]] ve parçalar [[başCümle, sonCümle)]. */
+  function cumleParcalari(paragraflar, limit) {
+    limit = limit || 2000;
+    var cumleler = [];
+    paragraflar.forEach(function (p, pi) {
+      p.trim().split(/(?<=[.!?…])\s+/).forEach(function (c) {
+        c = c.trim();
+        while (c.length > limit) {
+          var kes = c.lastIndexOf(' ', limit);
+          kes = kes > 0 ? kes : limit;
+          cumleler.push([pi, c.slice(0, kes)]);
+          c = c.slice(kes).trim();
+        }
+        if (c && /[\p{L}\p{N}]/u.test(c)) cumleler.push([pi, c]);
+      });
+    });
+    var parcalar = [], bas = 0, uz = 0;
+    cumleler.forEach(function (c, i) {
+      var ek = c[1].length + 1;
+      if (i > bas && uz + ek > limit) { parcalar.push([bas, i]); bas = i; uz = 0; }
+      uz += ek;
+    });
+    if (cumleler.length > bas) parcalar.push([bas, cumleler.length]);
+    return { cumleler: cumleler, parcalar: parcalar };
+  }
+
+  /** i. bölümü bir öncekiyle birleştirir (öncekinin başlığı kalır). */
+  function birlestir(bolumler, i) {
+    if (i <= 0 || i >= bolumler.length) return bolumler;
+    var a = bolumler[i - 1], b = bolumler[i];
+    var yeni = { baslik: a.baslik, paragraflar: a.paragraflar.concat(b.paragraflar) };
+    yeni.karakter = karakter(yeni);
+    return bolumler.slice(0, i - 1).concat([yeni], bolumler.slice(i + 1));
+  }
+
+  /** i. bölümü k. paragraftan ikiye böler; yeni bölümün başlığı o paragrafın başı olur. */
+  function bol(bolumler, i, k, baslik) {
+    var b = bolumler[i];
+    if (!b || k <= 0 || k >= b.paragraflar.length) return bolumler;
+    var ilk = { baslik: b.baslik, paragraflar: b.paragraflar.slice(0, k) };
+    var ikinci = { baslik: baslik || kisalt(b.paragraflar[k], 60), paragraflar: b.paragraflar.slice(k) };
+    ilk.karakter = karakter(ilk); ikinci.karakter = karakter(ikinci);
+    return bolumler.slice(0, i).concat([ilk, ikinci], bolumler.slice(i + 1));
+  }
+
+  function kisalt(t, n) {
+    t = (t || '').replace(/\s+/g, ' ').trim();
+    if (t.length <= n) return t.replace(/[ .:]+$/, '');
+    var k = t.lastIndexOf(' ', n);
+    return t.slice(0, k > n / 2 ? k : n) + '…';
+  }
+
   function tahminiDakika(karakterSayisi, hiz) {
     return karakterSayisi / (SANIYEDE_KARAKTER * (1 + (hiz || 0) / 100)) / 60;
   }
@@ -339,8 +461,9 @@
     return s.slice(0, n).trim() || 'Bolum';
   }
 
-  var api = { pdfAnaliz: pdfAnaliz, parcala: parcala, tahminiDakika: tahminiDakika, dosyaAdi: dosyaAdi,
-              _ic: { paragraflaraBol: paragraflaraBol, baslikBolumleri: baslikBolumleri, kucukMu: kucukMu } };
+  var api = { pdfAnaliz: pdfAnaliz, parcala: parcala, cumleParcalari: cumleParcalari, birlestir: birlestir, bol: bol,
+              tahminiDakika: tahminiDakika, dosyaAdi: dosyaAdi,
+              _ic: { paragraflaraBol: paragraflaraBol, baslikBolumleri: baslikBolumleri, boyutSeviyeleri: boyutSeviyeleri, kucukMu: kucukMu } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.KitapCore = api;
 })(typeof window !== 'undefined' ? window : this);
