@@ -222,7 +222,8 @@
   .yuvarlak svg { width: 24px; height: 24px; }
   .yuvarlak .sn { font-size: 11px; font-weight: 700; margin-left: -2px; }
   .alt-ayar { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; }
-  .alt-ayar select { min-height: 42px; font-size: 14px; padding: 0 8px; }
+  .alt-ayar select { min-height: 42px; font-size: 14px; padding: 0 4px 0 8px; }
+  @media (max-width: 360px) { .alt-ayar select { font-size: 13px; } .yuvarlak { width: 44px; height: 44px; min-height: 44px; } .yuvarlak.buyuk { width: 58px; height: 58px; } }
 </style>
 <div id="ekranOynatici" class="gizli">
   <main>
@@ -251,8 +252,8 @@
           <option value="0.8">0.8×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option>
           <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
         <select id="uyku" aria-label="Uyku zamanlayıcısı">
-          <option value="0">Uyku: yok</option><option value="10">Uyku: 10 dk</option><option value="20">Uyku: 20 dk</option><option value="30">Uyku: 30 dk</option>
-          <option value="60">Uyku: 60 dk</option><option value="-1">Uyku: bölüm sonu</option></select>
+          <option value="0">Uyku yok</option><option value="10">Uyku 10dk</option><option value="20">Uyku 20dk</option><option value="30">Uyku 30dk</option>
+          <option value="60">Uyku 60dk</option><option value="-1">Bölüm sonu</option></select>
         <select id="bolumSec" aria-label="Bölüm"></select>
       </div>
     </div>

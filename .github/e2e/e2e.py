@@ -38,26 +38,21 @@ def ekran(ad):
 
 class CDP:
     def __init__(self):
-        soket = None
-        for _ in range(30):
-            unix = adb("shell", "cat", "/proc/net/unix")
-            adlar = [l.split()[-1].lstrip("@") for l in unix.splitlines() if "webview_devtools_remote" in l]
-            if adlar:
-                soket = adlar[-1]
-                break
-            time.sleep(2)
-        if not soket:
-            raise RuntimeError("WebView DevTools soketi bulunamadı")
-        adb("forward", "--remove-all")
-        adb("forward", "tcp:9222", f"localabstract:{soket}", check=True)
         sayfa = None
-        for _ in range(15):
-            try:
-                sayfalar = json.load(urllib.request.urlopen("http://127.0.0.1:9222/json"))
-                sayfa = next(p for p in sayfalar if "appassets" in p.get("url", ""))
-                break
-            except Exception:
-                time.sleep(1)
+        for _ in range(40):
+            pid = adb("shell", "pidof", PAKET).strip().split(" ")[0]
+            unix = adb("shell", "cat", "/proc/net/unix") if pid else ""
+            if pid and f"webview_devtools_remote_{pid}" in unix:
+                adb("forward", "--remove-all")
+                adb("forward", "tcp:9222", f"localabstract:webview_devtools_remote_{pid}", check=True)
+                try:
+                    sayfalar = json.load(urllib.request.urlopen("http://127.0.0.1:9222/json"))
+                    sayfa = next((p for p in sayfalar if "appassets" in p.get("url", "")), None)
+                    if sayfa:
+                        break
+                except Exception:
+                    pass
+            time.sleep(1.5)
         if not sayfa:
             raise RuntimeError("WebView sayfası bulunamadı")
         self.ws = websocket.create_connection(sayfa["webSocketDebuggerUrl"], timeout=120, suppress_origin=True)
@@ -172,8 +167,14 @@ def main():
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_MEDIA_PAUSE")
     time.sleep(2)
-    cdp = uygulamayi_ac()
-    d3 = cdp.oynatici()
+    adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(3)
+    try:
+        d3 = cdp.oynatici()
+    except Exception:
+        cdp = CDP()
+        d3 = cdp.oynatici()
+    ekran("07b_uygulamaya_donus")
     kontrol("Ekran kilitliyken de çaldı (konum ilerledi)", d3.get("konumMs", 0) > d2.get("konumMs", 0) + 8000,
             f"{d2.get('konumMs')} → {d3.get('konumMs')} ms")
     kontrol("Medya tuşuyla duraklatıldı", not d3.get("caliyor"), json.dumps(d3)[:120])
