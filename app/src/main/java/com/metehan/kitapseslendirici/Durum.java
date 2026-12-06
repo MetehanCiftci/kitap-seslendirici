@@ -13,10 +13,14 @@ public final class Durum {
     public static volatile String hata = "";
     public static volatile boolean bitti = false;
     public static volatile String klasor = "";      // ör. "Music/Sesli Kitaplar/Kitap Adı"
-    public static volatile String ilkDosya = "";    // ilk bölümün content:// adresi (Dinle düğmesi)
+    public static volatile String ilkDosya = "";    // ilk bölümün content:// adresi
+    public static volatile String kitapId = "";     // dönüştürülen kitabın kitaplıktaki kimliği
+    public static volatile int hazirBolum = 0;
+    public static volatile int toplamBolum = 0;
 
     public static synchronized void sifirla() {
         calisiyor = true; oran = 0; mesaj = "Başlatılıyor…"; hata = ""; bitti = false; ilkDosya = "";
+        hazirBolum = 0; toplamBolum = 0;
     }
 
     public static synchronized String json(boolean yarimIsVar) {
@@ -30,6 +34,9 @@ public final class Durum {
             o.put("klasor", klasor);
             o.put("ilkDosya", ilkDosya);
             o.put("yarimIs", yarimIsVar);
+            o.put("kitapId", kitapId);
+            o.put("hazirBolum", hazirBolum);
+            o.put("toplamBolum", toplamBolum);
             return o.toString();
         } catch (JSONException e) {
             return "{}";

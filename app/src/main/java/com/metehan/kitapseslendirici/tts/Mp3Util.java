@@ -35,6 +35,35 @@ public final class Mp3Util {
         return false;
     }
 
+    /** MP3 verisinin süresi (saniye): kareleri tek tek sayar (Edge sabit bit hızlıdır ama bu her durumda doğru). */
+    public static double sureSaniye(byte[] d) { return sureSaniye(d, 0, d.length); }
+
+    public static double sureSaniye(byte[] d, int bas, int son) {
+        double sure = 0;
+        int p = bas;
+        while (p + 4 <= son) {
+            if ((d[p] & 0xff) == 0xff && (d[p + 1] & 0xe0) == 0xe0) {
+                int len = frameLength(d, p);
+                if (len > 4 && p + len <= son) {
+                    int b1 = d[p + 1] & 0xff, b2 = d[p + 2] & 0xff;
+                    int ver = (b1 >> 3) & 3, srIdx = (b2 >> 2) & 3;
+                    int vi = ver == 3 ? 0 : (ver == 2 ? 1 : 2);
+                    int ornek = ver == 3 ? 1152 : 576;          // kare başına örnek (Layer III)
+                    sure += (double) ornek / RATES[vi][srIdx];
+                    p += len;
+                    continue;
+                }
+            }
+            if (p == bas && d.length >= 10 && d[p] == 'I' && d[p + 1] == 'D' && d[p + 2] == '3') {
+                int size = ((d[p + 6] & 0x7f) << 21) | ((d[p + 7] & 0x7f) << 14) | ((d[p + 8] & 0x7f) << 7) | (d[p + 9] & 0x7f);
+                p += 10 + size;
+                continue;
+            }
+            p++;
+        }
+        return sure;
+    }
+
     static int frameLength(byte[] d, int p) {
         int b1 = d[p + 1] & 0xff, b2 = d[p + 2] & 0xff;
         int ver = (b1 >> 3) & 3;          // 3=MPEG1, 2=MPEG2, 0=MPEG2.5

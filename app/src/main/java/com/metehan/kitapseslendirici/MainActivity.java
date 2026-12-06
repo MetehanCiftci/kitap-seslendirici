@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
 
         WebViewAssetLoader yukleyici = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/kitaplik/", new WebViewAssetLoader.InternalStoragePathHandler(this, kitaplikKoku()))
                 .addPathHandler("/gelen/", yol -> {
                     Uri u = gelenPdf;
                     if (u == null) return null;
@@ -118,8 +119,29 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Kopru(), "Android");
+        try { startService(new Intent(this, OynaticiServisi.class)); } catch (Exception ignored) { }
         gelenIntentiAl(getIntent());
         web.loadUrl(ADRES);
+    }
+
+    private java.io.File kitaplikKoku() {
+        java.io.File k = Kitaplik.kok(this);
+        //noinspection ResultOfMethodCallIgnored
+        k.mkdirs();
+        return k;
+    }
+
+    /** Oynatıcı servisi hazır olunca işi yapar (gerekirse başlatıp 3 sn'ye kadar bekler). */
+    private void oynaticiyla(java.util.function.Consumer<OynaticiServisi> is) {
+        runOnUiThread(new Runnable() {
+            int deneme = 0;
+            @Override public void run() {
+                OynaticiServisi o = OynaticiServisi.ornek;
+                if (o != null) { is.accept(o); return; }
+                if (deneme == 0) try { startService(new Intent(MainActivity.this, OynaticiServisi.class)); } catch (Exception ignored) { }
+                if (++deneme < 30) web.postDelayed(this, 100);
+            }
+        });
     }
 
     /** Android 15'te uygulama kenardan kenara çizilir; durum çubuğu ve klavye için boşluk bırak. */
@@ -231,9 +253,33 @@ public class MainActivity extends Activity {
         public void isiSil() {
             //noinspection ResultOfMethodCallIgnored
             DonusturmeServisi.isDosyasi(MainActivity.this).delete();
-            //noinspection ResultOfMethodCallIgnored
-            DonusturmeServisi.ilerlemeDosyasi(MainActivity.this).delete();
         }
+
+        // ── kitaplık ──
+        @JavascriptInterface
+        public String kitaplik() { return Kitaplik.liste(MainActivity.this); }
+
+        @JavascriptInterface
+        public void kitapSil(String id, boolean dosyalariDaSil) {
+            OynaticiServisi o = OynaticiServisi.ornek;
+            if (o != null) runOnUiThread(() -> o.komut("duraklat", 0, 0));
+            new Thread(() -> Kitaplik.sil(MainActivity.this, id, dosyalariDaSil)).start();
+        }
+
+        // ── oynatıcı ──
+        @JavascriptInterface
+        public void oynaticiAc(String id, int bolum, double ms, boolean oynat) {
+            oynaticiyla(o -> o.kitapAc(id, bolum, (long) ms, oynat));
+        }
+
+        @JavascriptInterface
+        public void oynaticiGuncelle(String id) { oynaticiyla(o -> o.listeyiGuncelle(id)); }
+
+        @JavascriptInterface
+        public void oynaticiKomut(String ad, double a, double b) { oynaticiyla(o -> o.komut(ad, a, b)); }
+
+        @JavascriptInterface
+        public String oynaticiDurum() { return OynaticiServisi.durumJson; }
 
         @JavascriptInterface
         public String durum() {

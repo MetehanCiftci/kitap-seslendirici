@@ -36,16 +36,39 @@ public final class EdgeTts {
 
     private static final int MAX_BYTES = 4096;
 
-    /** Metni seslendirir, MP3 baytlarını döndürür. */
-    public byte[] synthesize(String text, String voice, String rate) throws IOException, InterruptedException {
-        ByteArrayOutputStream all = new ByteArrayOutputStream();
-        for (String part : splitByBytes(escape(removeIncompatible(text)), MAX_BYTES)) {
-            all.write(synthesizePart(part, voice, rate));
-        }
-        return all.toByteArray();
+    /** Bir cümlenin ses içindeki yeri (saniye). */
+    public static final class Sinir {
+        public final double bas, sure;
+        public final String metin;
+        public Sinir(double bas, double sure, String metin) { this.bas = bas; this.sure = sure; this.metin = metin; }
     }
 
-    private byte[] synthesizePart(String escapedText, String voice, String rate) throws IOException, InterruptedException {
+    /** Seslendirme sonucu: MP3 baytları + Edge'in bildirdiği cümle sınırları. */
+    public static final class Sonuc {
+        public final byte[] ses;
+        public final List<Sinir> sinirlar;
+        Sonuc(byte[] ses, List<Sinir> sinirlar) { this.ses = ses; this.sinirlar = sinirlar; }
+    }
+
+    /** Metni seslendirir, MP3 baytlarını döndürür. */
+    public byte[] synthesize(String text, String voice, String rate) throws IOException, InterruptedException {
+        return synthesizeDetayli(text, voice, rate).ses;
+    }
+
+    /** Metni seslendirir; ses + cümle zamanlamaları. Uzun metin birden çok isteğe bölünürse zamanlar kaydırılır. */
+    public Sonuc synthesizeDetayli(String text, String voice, String rate) throws IOException, InterruptedException {
+        ByteArrayOutputStream all = new ByteArrayOutputStream();
+        List<Sinir> tum = new ArrayList<>();
+        for (String part : splitByBytes(escape(removeIncompatible(text)), MAX_BYTES)) {
+            double kayma = Mp3Util.sureSaniye(all.toByteArray());
+            Sonuc r = synthesizePart(part, voice, rate);
+            for (Sinir b : r.sinirlar) tum.add(new Sinir(b.bas + kayma, b.sure, b.metin));
+            all.write(r.ses);
+        }
+        return new Sonuc(all.toByteArray(), tum);
+    }
+
+    private Sonuc synthesizePart(String escapedText, String voice, String rate) throws IOException, InterruptedException {
         boolean drmRetried = false;
         IOException last = null;
         for (int attempt = 0; attempt <= maxRetries; attempt++) {
@@ -71,7 +94,7 @@ public final class EdgeTts {
         throw new TtsException("Seslendirme başarısız: " + (last != null ? last.getMessage() : "bilinmeyen hata"), last);
     }
 
-    private byte[] streamOnce(String escapedText, String voice, String rate) throws IOException {
+    private Sonuc streamOnce(String escapedText, String voice, String rate) throws IOException {
         String query = "?TrustedClientToken=" + EdgeDrm.TRUSTED_CLIENT_TOKEN
                 + "&ConnectionId=" + connectId()
                 + "&Sec-MS-GEC=" + EdgeDrm.generateSecMsGec()
@@ -103,6 +126,7 @@ public final class EdgeTts {
                     + "Path:ssml\r\n\r\n" + ssml);
 
             ByteArrayOutputStream audio = new ByteArrayOutputStream();
+            List<Sinir> sinirlar = new ArrayList<>();
             boolean turnEnded = false;
             while (true) {
                 MiniWebSocket.Message m = ws.receive();
@@ -112,6 +136,7 @@ public final class EdgeTts {
                     int sep = t.indexOf("\r\n\r\n");
                     String path = headerValue(sep >= 0 ? t.substring(0, sep) : t, "Path");
                     if ("turn.end".equals(path)) { turnEnded = true; break; }
+                    if ("audio.metadata".equals(path) && sep >= 0) zamanlamaOku(t.substring(sep + 4), sinirlar);
                 } else {
                     byte[] d = m.data;
                     if (d.length < 2) continue;
@@ -126,8 +151,33 @@ public final class EdgeTts {
             if (!turnEnded) throw new IOException(audio.size() > 0
                     ? "Bağlantı ses bitmeden kapandı" : "Sunucu ses göndermeden bağlantıyı kapattı");
             if (audio.size() == 0) throw new IOException("Sunucu ses göndermedi");
-            return audio.toByteArray();
+            return new Sonuc(audio.toByteArray(), sinirlar);
         }
+    }
+
+    /** {"Metadata":[{"Type":"SentenceBoundary","Data":{"Offset":..,"Duration":..,"text":{"Text":".."}}}]} */
+    static void zamanlamaOku(String json, List<Sinir> hedef) {
+        try {
+            List<Object> liste = MiniJson.arr(MiniJson.obj(MiniJson.parse(json)).get("Metadata"));
+            if (liste == null) return;
+            for (Object o : liste) {
+                java.util.Map<String, Object> m = MiniJson.obj(o);
+                if (m == null) continue;
+                Object tip = m.get("Type");
+                if (!"SentenceBoundary".equals(tip) && !"WordBoundary".equals(tip)) continue;
+                java.util.Map<String, Object> d = MiniJson.obj(m.get("Data"));
+                if (d == null) continue;
+                java.util.Map<String, Object> tx = MiniJson.obj(d.get("text"));
+                String metin = tx != null && tx.get("Text") instanceof String ? unescapeXml((String) tx.get("Text")) : "";
+                hedef.add(new Sinir(MiniJson.num(d.get("Offset"), 0) / 1e7, MiniJson.num(d.get("Duration"), 0) / 1e7, metin));
+            }
+        } catch (RuntimeException ignored) {
+            // zamanlama bozuksa ses yine de kullanılır; eşleme orantılı yapılır
+        }
+    }
+
+    static String unescapeXml(String s) {
+        return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&");
     }
 
     private static String headerValue(String headers, String name) {

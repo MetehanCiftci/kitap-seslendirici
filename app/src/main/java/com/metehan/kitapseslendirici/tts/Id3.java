@@ -8,6 +8,11 @@ public final class Id3 {
     private Id3() {}
 
     public static byte[] build(String title, String album, String artist, int track, int total, byte[] jpegCover) {
+        return build(title, album, artist, track, total, jpegCover, null);
+    }
+
+    /** sozler: bölümün düz metni; USLT (şarkı sözü) etiketi olarak gömülür, bazı oynatıcılar gösterir. */
+    public static byte[] build(String title, String album, String artist, int track, int total, byte[] jpegCover, String sozler) {
         ByteArrayOutputStream frames = new ByteArrayOutputStream();
         textFrame(frames, "TIT2", title);
         textFrame(frames, "TALB", album);
@@ -24,6 +29,15 @@ public final class Id3 {
             p.write(0);                                            // boş açıklama
             p.write(jpegCover, 0, jpegCover.length);
             frame(frames, "APIC", p.toByteArray());
+        }
+        if (sozler != null && !sozler.isEmpty()) {
+            ByteArrayOutputStream p = new ByteArrayOutputStream();
+            p.write(1);                                            // UTF-16
+            p.write('t'); p.write('u'); p.write('r');              // dil
+            p.write(0xFE); p.write(0xFF); p.write(0); p.write(0);  // boş açıklama (BOM + sonlandırıcı)
+            byte[] metin = sozler.getBytes(StandardCharsets.UTF_16);
+            p.write(metin, 0, metin.length); p.write(0); p.write(0);
+            frame(frames, "USLT", p.toByteArray());
         }
         byte[] body = frames.toByteArray();
         ByteArrayOutputStream tag = new ByteArrayOutputStream(body.length + 10);
