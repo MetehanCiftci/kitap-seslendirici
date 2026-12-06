@@ -10,23 +10,28 @@ android {
         applicationId 'com.metehan.kitapseslendirici'
         minSdk 29
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
 
+    // İmza anahtarı repoda DEĞİL: derleme sırasında GitHub secret'ından (KITAP_KEYSTORE) app/kitap.jks olarak yazılır.
+    // Şifre gizli değildir; asıl gizli olan anahtar dosyasının kendisidir.
+    def anahtar = file('kitap.jks')
     signingConfigs {
         release {
-            storeFile file('kitap.jks')
-            storePassword 'kitapses2026'
-            keyAlias 'kitap'
-            keyPassword 'kitapses2026'
+            if (anahtar.exists()) {
+                storeFile anahtar
+                storePassword 'lOC9ngvkk_XchAE1FRjwXCSE'
+                keyAlias 'kitap'
+                keyPassword 'lOC9ngvkk_XchAE1FRjwXCSE'
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (anahtar.exists()) signingConfig signingConfigs.release
         }
     }
 

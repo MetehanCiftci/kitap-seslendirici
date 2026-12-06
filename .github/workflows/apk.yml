@@ -23,6 +23,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: İmza anahtarını secret'tan yerleştir
+        id: anahtar
+        env:
+          KITAP_KEYSTORE: ${{ secrets.KITAP_KEYSTORE }}
+        run: |
+          if [ -n "$KITAP_KEYSTORE" ]; then
+            echo "$KITAP_KEYSTORE" | base64 -d > app/kitap.jks
+            echo "imza=var" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::KITAP_KEYSTORE secret'ı yok; APK imzasız derlenecek (telefona kurulamaz)."
+            echo "imza=yok" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: APK derle
         id: derle
         continue-on-error: true
@@ -45,8 +58,8 @@ jobs:
           cp build.log cikti/ || true
           cp test.log cikti/ 2>/dev/null || true
           cp app/build/edge-test/*.mp3 cikti/ 2>/dev/null || true
-          printf '%s\n%s\ntest=%s\n' "${{ steps.derle.outcome }}" "${{ github.sha }}" "${{ steps.test.outcome }}" > cikti/durum.txt
-          cp app/build/outputs/apk/release/*.apk cikti/KitapSeslendirici.apk 2>/dev/null || true
+          printf '%s\n%s\ntest=%s\nimza=%s\n' "${{ steps.derle.outcome }}" "${{ github.sha }}" "${{ steps.test.outcome }}" "${{ steps.anahtar.outputs.imza }}" > cikti/durum.txt
+          cp app/build/outputs/apk/release/app-release.apk cikti/KitapSeslendirici.apk 2>/dev/null || true
           cd cikti
           git init -q -b ci-output
           git config user.name "ci"
@@ -60,7 +73,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KitapSeslendirici-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - name: Derleme başarısızsa işi kırmızı göster
         if: steps.derle.outcome != 'success'
