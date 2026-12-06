@@ -18,6 +18,7 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
 import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
@@ -72,8 +73,15 @@ public final class MiniWebSocket implements AutoCloseable {
             // Düz soketi TLS ile sarmalıyoruz; host adı verildiği için SNI de gönderilir.
             SSLSocket wrapped = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault())
                     .createSocket(plain, host, port, true);
+            // Sertifikadaki adın sunucu adıyla eşleştiğini TLS katmanı denetlesin (Android 7+ ve masaüstü Java)
+            SSLParameters p = wrapped.getSSLParameters();
+            p.setEndpointIdentificationAlgorithm("HTTPS");
+            wrapped.setSSLParameters(p);
             wrapped.startHandshake();
-            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, wrapped.getSession())) {
+            // Android'de ek olarak sistemin ad doğrulayıcısıyla da kontrol et
+            // (masaüstü Java'nın varsayılan doğrulayıcısı her zaman "hayır" der, orada atlanır)
+            if ("Dalvik".equals(System.getProperty("java.vm.name"))
+                    && !HttpsURLConnection.getDefaultHostnameVerifier().verify(host, wrapped.getSession())) {
                 wrapped.close();
                 throw new IOException("Sunucu sertifikası " + host + " ile eşleşmiyor");
             }
