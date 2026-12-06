@@ -84,7 +84,6 @@ def main():
     log("Sayfa:", sayfa["url"])
     cdp = CDP(sayfa["webSocketDebuggerUrl"])
     log("Sürüm:", cdp.js("document.getElementById('surum').textContent"))
-    log("Kenar boşlukları (üst):", cdp.js("document.getElementById('surum') && window.innerHeight"))
 
     # PDF'i dosya seçiciye koy
     b64 = base64.b64encode(open(".github/e2e/deneme.pdf", "rb").read()).decode()
@@ -130,7 +129,7 @@ def main():
     log("Sonuç başlığı:", cdp.js("document.getElementById('ilerlemeBaslik').textContent"))
     log("Sonuç mesajı:", cdp.js("document.getElementById('ilerlemeMesaj').textContent"))
 
-    liste = adb("shell", "ls", "-lR", "/sdcard/Music/Sesli Kitaplar")
+    liste = adb("shell", "ls -lR '/sdcard/Music/Sesli Kitaplar'")
     log("Dosyalar:\n" + liste)
     adb("pull", "/sdcard/Music/Sesli Kitaplar", f"{OUT}/")
     basarili = bool(son and son.get("bitti")) and ".mp3" in liste
