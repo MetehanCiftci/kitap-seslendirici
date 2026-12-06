@@ -1,0 +1,52 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:javaPreCompileRelease UP-TO-DATE
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+> Task :app:generateReleaseResValues UP-TO-DATE
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+> Task :app:generateReleaseResources UP-TO-DATE
+> Task :app:mergeReleaseResources UP-TO-DATE
+> Task :app:packageReleaseResources UP-TO-DATE
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+> Task :app:processReleaseMainManifest UP-TO-DATE
+> Task :app:processReleaseManifest UP-TO-DATE
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+> Task :app:processReleaseResources UP-TO-DATE
+> Task :app:compileReleaseJavaWithJavac UP-TO-DATE
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:processReleaseUnitTestJavaRes NO-SOURCE
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:javaPreCompileReleaseUnitTest
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:compileReleaseUnitTestJavaWithJavac
+
+> Task :app:testReleaseUnitTest
+
+EdgeHizTest > hizOlcumu STANDARD_OUT
+    HIZ 1 kanal: 343 sn ses / 21.6 sn = 15.9x
+    HIZ 6 kanal: 2061 sn ses / 46.3 sn = 44.5x
+    HIZ 10 kanal: 3436 sn ses / 62.0 sn = 55.4x
+
+EdgeHizTest > hizOlcumu PASSED
+
+EdgeHizTest > zamanlamaGeliyor STANDARD_OUT
+    SINIRLAR: 3
+      0.10 +2.53 Birinci cümle burada.
+      2.58 +3.39 İkinci cümle biraz daha uzun olsun!
+      5.96 +2.69 Üçüncü cümle de soru mu?
+    SES SURESI: 8.71 sn
+
+EdgeHizTest > zamanlamaGeliyor PASSED
+
+EdgeTtsGercekTest > uzunMetinVeHizliOkuma PASSED
+
+EdgeTtsGercekTest > kisaTurkceMetin PASSED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/test-1796577648061.json
+
+BUILD SUCCESSFUL in 2m 22s
+20 actionable tasks: 5 executed, 15 up-to-date
