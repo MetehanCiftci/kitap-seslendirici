@@ -195,7 +195,7 @@
   }
   async function ocrSayfa(sayfa) {
     var v1 = sayfa.getViewport({ scale: 1 });
-    var olcek = Math.min(4, 1700 / v1.width);
+    var olcek = Math.min(5, 2200 / v1.width);      // ~2200 piksel genişlik: ı/i, ş/s ayrımı için yeterli çözünürlük
     var vp = sayfa.getViewport({ scale: olcek });
     var c = document.createElement('canvas');
     c.width = Math.round(vp.width); c.height = Math.round(vp.height);

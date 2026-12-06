@@ -234,8 +234,14 @@ def main():
         oran = difflib.SequenceMatcher(None, dogru, cikan, autojunk=False).ratio()
         log("OCR:", json.dumps({k: an[k] for k in ("ocrSayfa", "ocrNedenler", "kodlama")}, ensure_ascii=False), f"{sure:.1f} sn")
         log("OCR metin başı:", " ".join(cikan[:40]))
-        kontrol("Taranmış ve bozuk sayfalar OCR ile okundu", an.get("ocrSayfa") == 3, f"{an.get('ocrSayfa')} sayfa, {sure:.1f} sn")
-        kontrol("OCR metni doğru (kelime eşleşmesi ≥ %90)", oran >= 0.90, f"%{oran * 100:.1f} ({len(cikan)}/{len(dogru)} kelime)")
+        kontrol("Taranmış ve bozuk sayfalar OCR ile okundu", an.get("ocrSayfa") == 2, f"{an.get('ocrSayfa')} sayfa, {sure:.1f} sn")
+        kontrol("Çöp karakterlere kodlama onarımı uygulanmadı", not an.get("kodlama"), str(an.get("kodlama")))
+        farklar = []
+        for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, dogru, cikan, autojunk=False).get_opcodes():
+            if op != "equal":
+                farklar.append(" ".join(dogru[a1:a2]) + " → " + " ".join(cikan[b1:b2]))
+        log("OCR farkları:", " | ".join(farklar))
+        kontrol("OCR metni doğru (kelime eşleşmesi ≥ %95)", oran >= 0.95, f"%{oran * 100:.1f} ({len(cikan)}/{len(dogru)} kelime)")
     else:
         kontrol("Taranmış ve bozuk sayfalar OCR ile okundu", False, "analiz bitmedi")
     log("Ekran bilgisi:", cdp.js("document.getElementById('dosyaDetay').textContent"))

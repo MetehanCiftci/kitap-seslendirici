@@ -133,7 +133,18 @@
       onarim = function (t) { return t.replace(/[ýþðÝÞÐ]/g, function (c) { return CP1254_HARITA[c]; }); };
       tur = 'cp1254';
     }
-    if (onarim) sayfalar.forEach(function (s) { s.satirlar.forEach(function (l) { l.text = temizle(onarim(l.ham)).trim(); }); });
+    if (!onarim) return '';
+    // Onarım ancak gerçekten Türkçe harf üretiyorsa uygulanır (bozuk yazı tipindeki "ÊÁÌÔ" gibi çöpe dokunma)
+    var turkce = /[ışğüöçİŞĞÜÖÇ]/g, kazanc = 0;
+    var yeni = sayfalar.map(function (s) {
+      return s.satirlar.map(function (l) {
+        var r = onarim(l.ham);
+        kazanc += (r.match(turkce) || []).length - (l.ham.match(turkce) || []).length;
+        return r;
+      });
+    });
+    if (kazanc < 5) return '';
+    sayfalar.forEach(function (s, i) { s.satirlar.forEach(function (l, k) { l.text = temizle(yeni[i][k]).trim(); }); });
     return tur;
   }
 
