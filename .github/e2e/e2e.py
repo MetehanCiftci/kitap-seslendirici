@@ -199,9 +199,11 @@ def main():
             f"kayıt bölüm {kayit_bolum} {kayit} ms → açılış {d4 and d4.get('bolum')} {d4 and d4.get('konumMs')} ms")
 
     # ── 4) dönüştürmenin bitmesini bekle, dosyaları topla
-    son = bekle(lambda: (lambda x: x if not x.get("calisiyor") else None)(cdp.durum()), 420, 3)
-    log("Son durum:", json.dumps(son, ensure_ascii=False))
-    kontrol("Dönüştürme bitti", bool(son and son.get("bitti")), f"toplam {time.time() - t0:.0f} sn")
+    # (zorla kapatma bellekteki durumu sıfırlar; bitişi kitaplık kaydından oku)
+    hazir = bekle(lambda: next((k for k in json.loads(cdp.js("Android.kitaplik()")) if k.get("durum") == "hazir"), None), 420, 3)
+    log("Kitap kaydı:", json.dumps(hazir, ensure_ascii=False))
+    kontrol("Dönüştürme bitti", bool(hazir) and hazir.get("hazirBolum") == hazir.get("toplamBolum"),
+            f"{hazir and hazir.get('hazirBolum')}/{hazir and hazir.get('toplamBolum')} bölüm, {hazir and round(hazir.get('toplamSure', 0) / 60)} dk ses")
     time.sleep(2)
     cdp.js("location.hash='#kitaplik'")
     time.sleep(1.5)
