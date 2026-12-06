@@ -178,6 +178,8 @@ def main():
     kontrol("Ekran kilitliyken de çaldı (konum ilerledi)", d3.get("konumMs", 0) > d2.get("konumMs", 0) + 8000,
             f"{d2.get('konumMs')} → {d3.get('konumMs')} ms")
     kontrol("Medya tuşuyla duraklatıldı", not d3.get("caliyor"), json.dumps(d3)[:120])
+    kontrol("Dönüşürken yeni bölümler oynatıcı sırasına eklendi (uygulama arka plandayken)",
+            d3.get("bolumSayisi", 0) > d.get("bolumSayisi", 0), f"{d.get('bolumSayisi')} → {d3.get('bolumSayisi')} bölüm")
 
     # ── 3) kaldığı yeri hatırlama: uygulamayı tamamen kapat-aç
     kayit = d3.get("konumMs", 0)
