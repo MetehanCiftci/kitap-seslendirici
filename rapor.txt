@@ -1,0 +1,59 @@
+Sürüm: Sürüm 2.1
+  ✓ PDF çözümlendi
+Yöntemler: İçindekiler, 1. seviye — 2 bölüm | *İçindekiler, 2. seviye — 6 bölüm | İçindekiler, 3. seviye — 12 bölüm | Başlık yazı boyutu, 2. seviye — 6 bölüm | Başlık yazı boyutu, 3. seviye — 12 bölüm | Sabit uzunluk (~30 dk) — 5 bölüm
+Bölümler: 1. Kayıp Şehir | 2. Gece Yolculuğu | 3. Değirmenci | 4. Dönüş | 5. Fırtına | 6. Son Söz
+  ✓ İlk bölüm hazır (dönüştürme sürerken) — 38 sn
+Durum: {"calisiyor": true, "oran": 0.8252631578947368, "mesaj": "Seslendiriliyor… 48 / 57 parça • 1 / 6 bölüm hazır", "hata": "", "bitti": false, "klasor": "Music/Sesli Kitaplar/deneme/", "ilkDosya": "content://media/external_primary/audio/media/1000000020", "yarimIs": false, "kitapId": "kmxc401vv", "hazirBolum": 1, "toplamBolum": 6}
+  ✓ Oynatıcıda transkript yüklendi — 227 cümle
+Oynatıcı: {"kitapId": "kmxc401vv", "bolum": 0, "bolumSayisi": 3, "konumMs": 6725, "sureMs": 1372176, "caliyor": true, "yukleniyor": false, "hiz": 1.0, "uykuKalanMs": 0, "uykuBolumSonu": false}
+  ✓ Çalıyor ve konum ilerliyor — konum 6725 ms
+  ✓ Okunan cümle işaretli — Kayıp Şehir 
+  ✓ Cümleye dokununca oraya atladı — 6725 → 134510 ms; işaret: Gece ama düşünce şu kasaba ve öğretmen o
+  ✓ Arka planda çalmaya devam ediyor — state=null | state=PlaybackState {state=PLAYING(3), position=138244, buffered position=341664, speed=1.0, updated=99320, actions=7340031, custom actions=[], active item id=0, error=null} | state=PlaybackState {state=ERRO
+  ✓ Ekran kilitliyken de çaldı (konum ilerledi) — 134510 → 154407 ms
+  ✓ Medya tuşuyla duraklatıldı — {"kitapId": "kmxc401vv", "bolum": 0, "bolumSayisi": 6, "konumMs": 154407, "sureMs": 1372176, "caliyor": false, "yukleniy
+  ✓ Hazır olan tüm bölümler oynatıcı sırasında (dönüşürken eklenenler dahil) — 3 → 6 bölüm
+Kitaplık: deneme / 6 bölüm • 2:13:29 / ▸ 1. bölümde, 2:34’de kaldın / ⋯
+Yarım iş: {"calisiyor": false, "oran": 0, "mesaj": "", "hata": "", "bitti": false, "klasor": "", "ilkDosya": "", "yarimIs": false, "kitapId": "", "hazirBolum": 0, "toplamBolum": 0}
+  ✓ Kaldığı yeri hatırladı — kayıt bölüm 0 154407 ms → açılış 0 154396 ms
+Kitap kaydı: {"id": "kmxc401vv", "kitapAdi": "deneme", "yazar": "", "durum": "hazir", "olusturma": 1796577742684, "hazirBolum": 6, "toplamBolum": 6, "toplamSure": 8009.900000000001, "kapak": true, "konum": {"bolum": 0, "ms": 154396, "zaman": 1796577826113}, "siralama": 1796577826113}
+  ✓ Dönüştürme bitti — 6/6 bölüm, 133 dk ses
+Müzik:
+/sdcard/Music/Sesli Kitaplar:
+total 8
+drwxrws--- 2 u0_a196 media_rw 4096 2026-12-06 17:23 deneme
+
+/sdcard/Music/Sesli Kitaplar/deneme:
+total 47240
+-rwxrwx--- 1 u0_a196 media_rw 8280147 2026-12-06 17:22 01 - Kayıp Şehir.mp3
+-rwxrwx--- 1 u0_a196 media_rw 7996597 2026-12-06 17:23 02 - Gece Yolculuğu.mp3
+-rwxrwx--- 1 u0_a196 media_rw 7890971 2026-12-06 17:23 03 - Değirmenci.mp3
+-rwxrwx--- 1 u0_a196 media_rw 8274703 2026-12-06 17:23 04 - Dönüş.mp3
+-rwxrwx--- 1 u0_a196 media_rw 8069721 2026-12-06 17:23 05 - Fırtına.mp3
+-rwxrwx--- 1 u0_a196 media_rw 7821955 2026-12-06 17:23 06 - Son Söz.mp3
+
+İndirilenler:
+/sdcard/Download/Sesli Kitaplar:
+total 8
+drwxrws--- 2 u0_a196 media_rw 4096 2026-12-06 17:23 deneme
+
+/sdcard/Download/Sesli Kitaplar/deneme:
+total 296
+-rwxrwx--- 1 u0_a196 media_rw  23862 2026-12-06 17:22 01 - Kayıp Şehir.lrc
+-rwxrwx--- 1 u0_a196 media_rw  22802 2026-12-06 17:23 02 - Gece Yolculuğu.lrc
+-rwxrwx--- 1 u0_a196 media_rw  22476 2026-12-06 17:23 03 - Değirmenci.lrc
+-rwxrwx--- 1 u0_a196 media_rw  23554 2026-12-06 17:23 04 - Dönüş.lrc
+-rwxrwx--- 1 u0_a196 media_rw  23154 2026-12-06 17:23 05 - Fırtına.lrc
+-rwxrwx--- 1 u0_a196 media_rw  22361 2026-12-06 17:23 06 - Son Söz.lrc
+-rwxrwx--- 1 u0_a196 media_rw 124946 2026-12-06 17:23 deneme.txt
+
+  ✓ MP3 dosyaları var — 6 mp3
+  ✓ LRC ve TXT transkriptler var — 6 lrc
+OCR: {"ocrSayfa": 2, "ocrNedenler": {"metin yok": 1, "Latin dışı karakterler": 1}, "kodlama": ""} 11.1 sn
+OCR metin başı: Kasabanın üst tarafinda, yaşlı Çinarin gölgesinde küçük bir kahvehane vardı. Sabahları ilk açılan yer orasıydı; ocağın başındaki Hasan Usta, çayı demlerken radyodan gelen haberleri dinler, arada bir başını sallayıp kendi kendine konuşurdu. O gün hava alışlmadık biçimde sicakti. Pazara inen
+  ✓ Taranmış ve bozuk sayfalar OCR ile okundu — 2 sayfa, 11.1 sn
+  ✓ Çöp karakterlere kodlama onarımı uygulanmadı
+OCR farkları: tarafında, → tarafinda, | çınarın → Çinarin | alışılmadık → alışlmadık | sıcaktı. → sicakti. | ırmağın → rmağın | ıslatıyordu. → islatıyordu. | kalabalığı → kalabalıği | Sınıfın → Sinıfın | ışık, sıraların → 1şık, siraların |  → boyunca yağmur | ırmak → irmak | sonra → SOnra | Öğleden → Oğleden | anlattı; → anlatti; | sıralarda → siralarda | özenle → Özenle
+  ✓ OCR metni doğru (kelime eşleşmesi ≥ %90) — %92.3 (222/220 kelime)
+Ekran bilgisi: 2 sayfa • 2 sayfa görüntüden okundu (OCR)
+SONUÇ: BAŞARILI
